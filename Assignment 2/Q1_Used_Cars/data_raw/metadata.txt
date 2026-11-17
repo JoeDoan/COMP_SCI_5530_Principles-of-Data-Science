@@ -1,0 +1,115 @@
+Dataset Metadata: Q1 Used Cars (train.csv)
+=========================================
+
+File: Q1_Used_Cars/data_raw/train.csv
+Size: 644,523 bytes
+Dimensions: 5,847 rows x 14 columns
+Scope: Indian used-car marketplace listings across 11 cities (model years 1998 to 2019)
+Target Variable: Price (resale price in Lakh INR)
+
+Dataset Notes
+-------------
+- Row indices in `Unnamed: 0` span 1 to 6,018 across 5,847 rows (5,847 unique non-contiguous IDs).
+- Four quantitative attributes (`Mileage`, `Engine`, `Power`, `New_Price`) arrive as unit-suffixed text strings rather than numeric floats.
+- `Mileage` contains 40 placeholder records at `0.0 kmpl` and 3 listings suffixed with `km/kg` (`Honda Jazz V`, `Nissan Micra Diesel XV`, `Nissan X-Trail SLX AT`).
+- `Kilometers_Driven` contains 4 extreme odometer readings at or above 500,000 km, led by `6,500,000` km on a 2017 `BMW X5 xDrive 30d M Sport` in Chennai.
+
+Column Dictionary (14 Raw Columns)
+----------------------------------
+1. Unnamed: 0
+   - Raw type: int64 (pandas read_csv)
+   - Missing: 0 (0.00%)
+   - Units: None (row identifier)
+   - Observed range / unique: 1 to 6,018 (5,847 unique values)
+   - Description: Exported CSV index from the source split; dropped before analysis.
+
+2. Name
+   - Raw type: string (text)
+   - Missing: 0 (0.00%)
+   - Units: None
+   - Observed unique: 1,804 distinct make-model-trim strings
+   - Description: Manufacturer, model, and trim label (e.g., `Mahindra XUV500 W8 2WD`, `Maruti Swift VDI`). Leading whitespace-delimited token identifies `Brand`.
+
+3. Location
+   - Raw type: string (categorical)
+   - Missing: 0 (0.00%)
+   - Units: None
+   - Observed unique: 11 cities (`Ahmedabad`, `Bangalore`, `Chennai`, `Coimbatore`, `Delhi`, `Hyderabad`, `Jaipur`, `Kochi`, `Kolkata`, `Mumbai`, `Pune`)
+   - Description: Indian city where the vehicle is listed. Top volume city is `Mumbai` (762 listings).
+
+4. Year
+   - Raw type: int64
+   - Missing: 0 (0.00%)
+   - Units: Calendar year
+   - Observed range: 1998 to 2019 (22 unique years; mean 2013.45, median 2014)
+   - Description: Manufacturing model year of the listed vehicle.
+
+5. Kilometers_Driven
+   - Raw type: int64
+   - Missing: 0 (0.00%)
+   - Units: Kilometers (km)
+   - Observed range: 171 to 6,500,000 km (mean 58,410.13, median 52,576)
+   - Description: Cumulative odometer reading recorded on the listing.
+
+6. Fuel_Type
+   - Raw type: string (nominal)
+   - Missing: 0 (0.00%)
+   - Units: None
+   - Observed categories (3): `Diesel` (3,161), `Petrol` (2,684), `Electric` (2)
+   - Description: Primary powertrain fuel source.
+
+7. Transmission
+   - Raw type: string (nominal)
+   - Missing: 0 (0.00%)
+   - Units: None
+   - Observed categories (2): `Manual` (4,135), `Automatic` (1,712)
+   - Description: Gearbox type.
+
+8. Owner_Type
+   - Raw type: string (ordinal)
+   - Missing: 0 (0.00%)
+   - Units: None
+   - Observed categories (4): `First` (4,811), `Second` (925), `Third` (103), `Fourth & Above` (8)
+   - Description: Number of prior vehicle owners.
+
+9. Mileage
+   - Raw type: string (numeric with unit suffix)
+   - Missing: 2 (0.03%; both `Electric` listings)
+   - Units: `kmpl` (5,842 non-null rows) and `km/kg` (3 non-null rows)
+   - Observed numeric range: 0.0 to 28.4 (mean 18.16, median 18.19, skew -0.31); 40 rows record `0.0 kmpl`
+   - Description: Advertised fuel efficiency.
+
+10. Engine
+    - Raw type: string (numeric with unit suffix)
+    - Missing: 36 (0.62%)
+    - Units: `CC` (cubic centimeters)
+    - Observed numeric range: 72.0 to 5,998.0 CC (mean 1,631.55, median 1,497.0, skew +1.41)
+    - Description: Engine displacement volume.
+
+11. Power
+    - Raw type: string (numeric with unit suffix)
+    - Missing: 36 (0.62%)
+    - Units: `bhp` (brake horsepower)
+    - Observed numeric range: 34.2 to 560.0 bhp (mean 113.80, median 98.60, skew +1.92)
+    - Description: Maximum engine brake horsepower output.
+
+12. Seats
+    - Raw type: float64 (discrete count)
+    - Missing: 38 (0.65%)
+    - Units: Seat count
+    - Observed range: 2.0 to 10.0 seats (8 unique values; mean 5.29, median 5.0, mode 5.0 at 4,866 rows, skew +1.91)
+    - Description: Passenger seating capacity.
+
+13. New_Price
+    - Raw type: string (numeric with currency suffix)
+    - Missing: 5,032 (86.06%)
+    - Units: `Lakh` INR (798 non-null rows) and `Cr` INR (17 non-null rows; 1 Cr = 100 Lakh)
+    - Observed numeric range (Lakh-normalized): 3.91 to 230.00 Lakh (mean 23.27, median 11.75, skew +2.71)
+    - Description: Original new-car showroom price when recorded; dropped during cleaning due to 86.06% missingness.
+
+14. Price
+    - Raw type: float64
+    - Missing: 0 (0.00%)
+    - Units: Lakh INR (1 Lakh = 100,000 INR)
+    - Observed range: 0.44 to 160.00 Lakh (mean 9.65, median 5.75, skew +3.31)
+    - Description: Target resale price of the used vehicle.
