@@ -1,0 +1,16 @@
+state,county_name,population,pop_gt_20km,pct_gt_20km,pop_gt_50km,pct_gt_50km,pop_weighted_mean_km,nearest_site_name
+Missouri,Boone County,183610,183610,100.0,183610,100.0,173.09614025561817,Ladue
+Missouri,Jasper County,122761,122761,100.0,122761,100.0,73.51402243182042,El Dorado Springs
+Missouri,Cape Girardeau County,81710,81710,100.0,81710,100.0,140.07445608001774,Arnold West
+Missouri,Cole County,77279,77279,100.0,77279,100.0,157.9251213851804,Arnold West
+Kansas,Riley County,71959,71959,100.0,71959,100.0,81.8101515583712,KNI
+Missouri,Franklin County,104682,104682,100.0,69208,66.11260770715118,53.41812222436071,Arnold West
+Missouri,St. Francois County,66922,66922,100.0,66922,100.0,69.04863338284831,Arnold West
+Kansas,Reno County,61898,61898,100.0,61898,100.0,67.23367364372372,WICHITA HD
+Missouri,Lincoln County,59574,59574,100.0,59574,100.0,63.81900469955977,Ladue
+Missouri,Newton County,58648,58648,100.0,58648,100.0,93.15196790508713,El Dorado Springs
+Missouri,Taney County,56066,56066,100.0,56066,100.0,67.65115625584423,Hillcrest High School
+Kansas,Saline County,54303,54303,100.0,54303,100.0,126.3127993738794,WICHITA HD
+Missouri,Pulaski County,53955,53955,100.0,53955,100.0,117.6299894193364,Hillcrest High School
+Missouri,Phelps County,44638,44638,100.0,44638,100.0,129.457376810351,Arnold West
+Missouri,Callaway County,44283,44283,100.0,44283,100.0,143.68970332794936,Ladue

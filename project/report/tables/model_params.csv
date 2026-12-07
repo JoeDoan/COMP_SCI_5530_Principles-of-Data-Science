@@ -1,0 +1,17 @@
+model,param,value
+ridge,log10_alpha_grid,"(-2, 4, 25)"
+ridge,date_blocked_cv_folds,5
+random_forest,n_estimators,300
+random_forest,max_depth,10
+random_forest,min_samples_leaf,40
+random_forest,max_features,0.5
+random_forest,n_jobs,-1
+random_forest,random_state,42
+gbdt,loss,absolute_error
+gbdt,learning_rate,0.05
+gbdt,max_iter,100
+gbdt,max_leaf_nodes,15
+gbdt,min_samples_leaf,50
+gbdt,l2_regularization,5.0
+gbdt,early_stopping,False
+gbdt,random_state,42

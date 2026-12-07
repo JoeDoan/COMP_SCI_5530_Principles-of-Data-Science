@@ -1,0 +1,397 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt}
+\graphicspath{{figures/}}
+
+\newcommand{\ug}{$\mu$g/m$^3$}
+\newcommand{\pmtwo}{PM$_{2.5}$}
+
+\title{Forecasting Air Quality in Missouri and Kansas\\[4pt]
+\large Progress Report, CS 5530 Principles of Data Science, Project 14}
+\author{}
+\date{October 21, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This project asks how accurately we can forecast tomorrow's \pmtwo{} level at each EPA monitor, and where monitor coverage is limited.
+We built a reproducible pipeline that downloads eight years (2018 to 2025) of EPA AirData daily files and cleans them into one reading per monitor per day for all 25 \pmtwo{} monitors in Missouri and Kansas (55,123 monitor-days).
+We compared two baselines (persistence and seasonal climatology) with three learned models (ridge regression, random forest, gradient boosted trees) at forecast horizons of 1, 2, 3, 5 and 7 days, with 80\% and 95\% uncertainty intervals.
+On the held-out 2025 test year, the learned models cut next-day error by 11\% to 12\% relative to persistence (MAE 2.52 to 2.56 versus 2.87~\ug{}).
+Beyond 3 days ahead, every model falls back to roughly the seasonal average, because past \pmtwo{} alone carries little information about next week's air.
+All learned models still miss sudden spikes from smoke, dust and fireworks.
+The remaining work is the spatial coverage analysis, the map and timeline deliverable, an optional weather-data experiment, and the final report.
+\end{abstract}
+
+\section{Project question and scope}
+
+The assignment (Project 14) asks two questions.
+How accurately can we forecast tomorrow's \pmtwo{} or ozone level?
+Where is air-monitor coverage limited?
+It also requires that forecasting future values is kept separate from estimating values between monitors, and that no future information enters model inputs.
+
+\paragraph{Pollutant.} We chose \pmtwo{} over ozone. \pmtwo{} is measured year round, while many ozone monitors only run during the warm season. With ozone, most ``missing days'' would simply mean the monitor was switched off.
+
+\paragraph{Study area.} We started with the Kansas City metro (8 monitors). We then expanded to all of Missouri and Kansas (25 monitors). Section~\ref{sec:expansion} explains why, and what the expansion did and did not change.
+
+\paragraph{Forecast target.} The primary target is next-day ($h=1$) daily mean \pmtwo{}, because that is what the assignment asks. We also forecast 2, 3, 5 and 7 days ahead to measure how fast skill decays with lead time.
+
+\section{Data}
+
+\subsection{Source}
+We use the EPA AirData pre-generated daily files for parameter code 88101 (\pmtwo{} measured by Federal Reference or Equivalent Methods, the regulatory-grade instruments), one zip per year from 2018 to 2025.
+A script (\texttt{src/download.py}) downloads them and skips files that already exist, so the pipeline can be rerun safely.
+
+\subsection{Monitor network}
+Figure~\ref{fig:map} shows the 25 monitors.
+Fourteen sit in the two largest metros (8 in Kansas City, 6 in St.\ Louis).
+Seven are in smaller metros (Wichita, Topeka, St.\ Joseph, Springfield, Dodge City) and only four are outside any metro area.
+Large parts of both states, including northern Missouri, the Missouri Ozarks, and most of western Kansas, have no monitor at all.
+This is the starting point for the coverage analysis (Section~\ref{sec:future}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{00_monitor_map.png}
+\caption{The 25 \pmtwo{} monitors in Missouri and Kansas, colored by metro group and sized by days of data.}
+\label{fig:map}
+\end{figure}
+
+\subsection{Cleaning rules}
+The raw files list the same monitor and day several times. Table~\ref{tab:funnel} shows how each rule in \texttt{src/clean.py} reduces 169,394 raw Missouri and Kansas rows to 55,123 monitor-days. Every rule came from profiling the raw rows, not from assumptions.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Stage & Rows left & Rows dropped \\
+\midrule
+Raw rows, Missouri and Kansas & 169,394 & \\
+Keep only 24-hour rows (drop \texttt{1 HOUR} duplicates) & 85,311 & 84,083 \\
+Drop uncorrected Teledyne T640 and T640X streams & 69,834 & 15,477 \\
+Drop \texttt{Excluded} event rows & 69,831 & 3 \\
+Require at least 75\% of hours observed & 69,831 & 0 \\
+Average instruments at the same site and day & 55,123 & 14,708 \\
+\bottomrule
+\end{tabular}
+\caption{Cleaning funnel. The final table has exactly one row per monitor per day.}
+\label{tab:funnel}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Hourly duplicates.} Continuous monitors report each day twice, once as a \texttt{1 HOUR} summary and once as a 24-hour block average. We keep the 24-hour rows. The 1,391 incomplete hourly rows (fewer than 75\% of hours) go with them. Every 24-hour row reports 100\% completeness, which is why the completeness filter afterward drops nothing.
+\item \textbf{Uncorrected optical monitors.} Teledyne T640 and T640X monitors are reported twice, raw and EPA-corrected. On every paired day, the raw stream reads higher, by +1.20~\ug{} on average for T640X (13,302 pairs) and +1.34~\ug{} for T640 (1,426 pairs). Every uncorrected day also has a corrected value, so dropping the raw stream loses no days. Keeping it would have created 9 false site-days above 35.5~\ug{}.
+\item \textbf{Exceptional-event rows.} On a few flagged days EPA adds a second row with the event hours removed. We keep the row with what was actually measured.
+\item \textbf{Missing site names.} Some new sites have no \texttt{Local Site Name}. We fill it from the street address, so these sites are not silently dropped by group-by operations. The code asserts that the final table has no missing values and no duplicate monitor-days.
+\end{itemize}
+
+\paragraph{Negative readings kept.} 97 cleaned monitor-days are below zero (minimum $-7.2$~\ug{} at South Broadway, St.\ Louis). All come from Thermo FDMS instruments on very clean days, where instrument noise around zero produces small negative numbers. We keep them, following EPA practice, because clipping them at zero would bias averages upward.
+
+\section{Exploratory findings}
+
+\subsection{Missing days and monitor continuity}
+Figure~\ref{fig:continuity} shows which monitors reported on which days.
+Missouri monitors are nearly continuous.
+Kansas monitors have most of the long outages: 21 of the 24 gaps longer than 30 days are in Kansas, and Wichita HD alone has 8 (724 missing days, the longest 193 days in 2024).
+The network also changed during the study period. Three monitors closed (Pawnee \& Glenn in 2019, Justice Center in 2019, Blue Ridge I-70 in April 2023) and three opened (16th \& Arcade Ave.\ in 2023, Dodge City in 2024, 1076 E 103rd St.\ in January 2025).
+Some monitors, such as Justice Center and early Peck, sampled only every third or sixth day.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{02_missing_days_and_continuity.png}
+\caption{Top: daily presence for each monitor. Bottom: active window, with gaps longer than 30 days in red.}
+\label{fig:continuity}
+\end{figure}
+
+\subsection{Seasonal patterns}
+Every group peaks in summer (July or August, about 9 to 10~\ug{} monthly mean) and is lowest in spring or fall.
+Kansas City peaks in July (9.14) and bottoms out in October (5.93).
+St.\ Louis peaks in July (10.17) and bottoms out in April (6.82).
+Kansas shows an April bump (8.46~\ug{}) that Missouri does not (6.68), which matches the Flint Hills prescribed burning season.
+Day-of-week differences are small (0.32 to 0.71~\ug{} spread), with Sunday or Monday the lowest day in every group.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{03_seasonal_and_dow_patterns.png}
+\caption{Monthly and day-of-week \pmtwo{} patterns by metro group.}
+\label{fig:seasonal}
+\end{figure}
+
+\subsection{Unusual events}
+The top 1\% of monitor-days are those at or above 23.6~\ug{}. There are 554 such monitor-days on 201 dates.
+The largest reading is 120.1~\ug{} at Peck, Kansas on April 5, 2024, when Wichita HD also read 97.3.
+We matched events to likely causes by date and location. These labels are likely causes, not proven ones.
+Spring spikes at Kansas sites are likely Flint Hills prescribed burning (47 dates).
+July 4 spikes are likely fireworks (11 dates).
+June and September 2023 spikes are likely Canadian wildfire smoke (13 dates).
+130 dates, including the widest one (August 1, 2025, with 18 monitors in the top 1\%), remain unattributed.
+\textbf{We keep all events in the data.} A forecaster that is only judged on calm days would look better on paper and be useless on the days that matter most.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{04_unusual_events_timeline.png}
+\caption{Daily \pmtwo{} across all monitors, with the nine largest episodes numbered.}
+\label{fig:events}
+\end{figure}
+
+\section{Why we expanded from Kansas City to Missouri and Kansas}
+\label{sec:expansion}
+
+A concern was that Kansas City alone (8 monitors, 16,082 monitor-days) might be too little data.
+A small dataset usually causes \emph{overfitting} (the model memorizes noise), not underfitting.
+Underfitting happens when the model is too simple or lacks key inputs, such as weather.
+We tested the concern directly in an early experiment. We trained the same models on Kansas City only and on all Missouri and Kansas monitors, then scored both on the same Kansas City days in 2024 (Table~\ref{tab:expansion}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Model & Trained on KC (11,128 rows) & Trained on MO + KS (36,966 rows) \\
+\midrule
+Ridge regression & 2.287 & 2.259 \\
+Random forest & 2.335 & 2.323 \\
+Gradient boosted trees & 2.421 & 2.372 \\
+\bottomrule
+\end{tabular}
+\caption{Next-day MAE (\ug{}) on Kansas City monitors in 2024. This early experiment used a preliminary feature set and the earlier cleaning rules, so its numbers differ slightly from Section~\ref{sec:results}.}
+\label{tab:expansion}
+\end{table}
+
+More than three times the data improved error by only 0.5\% to 2\%. With about a dozen features, Kansas City alone already had enough rows to learn the lag relationship.
+We still expanded, for two other reasons.
+First, the coverage question becomes much more interesting at state scale, where large rural areas have no monitor.
+Second, Kansas City straddles the state line, so a Missouri-only study would have cut the metro in half (losing JFK and Heritage Park). That is why we chose Missouri \emph{and} Kansas, not Missouri alone.
+
+\section{Forecasting method}
+
+\subsection{No future information}
+Every input for a forecast issued on day $t$ uses only data from day $t$ or earlier.
+\begin{itemize}
+\item \textbf{Time-ordered splits.} Train on target dates in 2018 to 2023. Calibrate on 2024. Test on 2025. No random shuffling. Models are fit on the training years only and never refit on 2024.
+\item \textbf{Seasonal climatology} is computed from training years only.
+\item \textbf{Rolling means} look backward only (no centered windows).
+\item \textbf{An automated leakage test} (\texttt{tests/test\_no\_leakage.py}) corrupts every \pmtwo{} value after a cutoff date and rebuilds the features. It checks that no feature for an earlier issue date changes, and that the climatology does not change when 2024 to 2025 values are corrupted. The test passes. We also confirmed it fails when we deliberately inject a centered rolling mean or fit the climatology on all years.
+\end{itemize}
+
+\subsection{Features}
+For monitor $s$ and issue day $t$, forecasting the target day $t+h$:
+\begin{itemize}
+\item Recent readings. $\text{lag}_0 = \text{\pmtwo}(t)$, and lags 1, 2, 3 and 6 days.
+\item Recent trend. The 7-day mean and maximum, and the 30-day mean, all ending on day $t$.
+\item Regional signal. The mean over all 25 monitors on day $t$. Smoke and dust plumes are regional, so this helps.
+\item Seasonal climatology at the target date (Section~\ref{sec:params}).
+\item Calendar of the target date. Sine and cosine of day of year, and day of week.
+\end{itemize}
+Days with any missing feature are dropped, with no imputation. All models, including the baselines, are scored on exactly the same rows. At $h=1$ that is 36,600 training, 6,684 calibration, and 7,465 test rows.
+
+\subsection{Models}
+\begin{itemize}
+\item \textbf{Persistence.} Tomorrow equals today. This is the bar every model has to beat.
+\item \textbf{Seasonal.} Tomorrow equals the historical average for that monitor and time of year.
+\item \textbf{Ridge regression.} A linear model with an L2 penalty that shrinks coefficients toward zero. Next-day \pmtwo{} is mostly a weighted average of today's reading, the regional mean, and the seasonal level, which is a linear relationship. Ridge also handles the strongly correlated lag features well.
+\item \textbf{Random forest.} An average of many decision trees, each trained on a random subsample. It can capture non-linear interactions without much tuning.
+\item \textbf{Gradient boosted trees.} Trees added one at a time, each correcting the previous ones. This is the same algorithm family as XGBoost and LightGBM. We used scikit-learn's histogram gradient boosting (\texttt{HistGradient\-Boosting\-Regressor}), which avoids an extra dependency and behaves very similarly on data of this size.
+\end{itemize}
+We train a separate model for each horizon (a ``direct'' strategy), so the 7-day model is optimized for 7-day forecasts.
+
+\subsection{Uncertainty intervals}
+We use \emph{split conformal prediction}. For each model and horizon, we take the absolute errors $|y-\hat y|$ on the 2024 calibration year and find their 80th and 95th percentiles (with the standard finite-sample correction, the $\lceil (n+1)(1-\alpha) \rceil / n$ quantile). The interval is $\hat y \pm q$. This makes no assumption about the error distribution, and it is easy to check: on new data, about 80\% (or 95\%) of true values should fall inside.
+
+\subsection{Evaluation metrics}
+\begin{itemize}
+\item \textbf{MAE and RMSE.} Average absolute error, and root mean squared error, which punishes large misses more.
+\item \textbf{Bias.} Mean of $\hat y - y$. Positive means the model over-predicts on average.
+\item \textbf{Skill versus persistence.} $1 - \text{MAE}_\text{model} / \text{MAE}_\text{persistence}$. Positive means the model beats ``tomorrow equals today''.
+\item \textbf{High-pollution days.} Days where observed \pmtwo{} is at or above 12.2~\ug{}. We report MAE on those days, the probability of detection (POD, the share of high days the model flagged), and the false alarm ratio (FAR, the share of flagged days that were not high).
+\item \textbf{Interval coverage and width.} The share of true values inside the 80\% and 95\% intervals, and the average interval width.
+\end{itemize}
+
+\section{Parameters and why we chose them}
+\label{sec:params}
+
+Some choices are principled. Others are reasonable starting values that we have not tuned yet. Table~\ref{tab:params} says which is which.
+
+\begin{table}[p]
+\centering
+\footnotesize
+\begin{tabular}{p{3.8cm}p{3.0cm}p{7.0cm}}
+\toprule
+Parameter & Value & Why \\
+\midrule
+\multicolumn{3}{l}{\textit{Data}} \\
+Years & 2018 to 2025 & Eight full seasonal cycles, including the 2023 smoke season. The start year was an initial choice, not optimized. \\
+EPA parameter & 88101 & Regulatory-grade instruments. Lower-grade 88502 monitors are excluded. \\
+Completeness & $\geq$ 75\% of hours & EPA's convention for a valid daily value (18 of 24 hours). \\
+Study area & MO + KS, 25 sites & See Section~\ref{sec:expansion}. \\
+\midrule
+\multicolumn{3}{l}{\textit{Splits and target}} \\
+Train / calibrate / test & 2018--23 / 2024 / 2025 & The most recent full year is the honest test of future performance. One year is held back for calibrating intervals. \\
+Horizons & 1, 2, 3, 5, 7 days & 1 day is required by the assignment. The others show how skill decays. The specific intermediate values were an initial choice. \\
+High-pollution threshold & 12.2~\ug{} & The 90th percentile of all 2024 readings. The EPA cutoff of 35.5~\ug{} occurs on too few days to evaluate. Using the 90th percentile was an initial choice. \\
+\midrule
+\multicolumn{3}{l}{\textit{Features}} \\
+Lags & 0, 1, 2, 3, 6 days & Recent days carry most of the signal. Lag 6 is 7 days before a next-day target, to capture a weekly cycle. Initial choice. \\
+Rolling windows & 7 and 30 days & One week and one month of context. Initial choice. \\
+Minimum days in window & 4 of 7, 15 of 30 & Just over half the window, so a few missing days do not discard a row. Initial choice. \\
+Climatology smoothing & 31-day window & Six training years give noisy day-of-year means. A $\pm$15-day window smooths them. Initial choice. \\
+Climatology fallback & $<$ 365 training days & Sites with less than one year of training history use the all-site climatology. Five sites fall back. Initial choice. \\
+\midrule
+\multicolumn{3}{l}{\textit{Models}} \\
+Ridge penalty $\alpha$ & grid $10^{-2}$ to $10^{4}$, 25 values & Chosen by 5-fold time-series cross-validation on training years only. Selected: 10 at $h=1$, 1,000 at $h=2$, 3,162 at $h=3,5,7$. Longer horizons need stronger shrinkage because there is less real signal. None hit the edge of the grid. \\
+Random forest & 300 trees, depth $\leq$ 12, leaf $\geq$ 20, 50\% features & Hand-picked, not tuned. Large leaves and limited depth stop trees from memorizing single noisy days. \\
+Gradient boosting & rate 0.05, 300 rounds, 31 leaves, leaf $\geq$ 40, L2 = 1 & Hand-picked, not tuned. A slow learning rate with many rounds is a standard safe default. \\
+Early stopping & off & Its built-in validation split is random, which would mix future days into training. \\
+Random seed & 42 & Arbitrary. It only makes runs repeatable. \\
+\midrule
+\multicolumn{3}{l}{\textit{Intervals}} \\
+Coverage levels & 80\% and 95\% & Conventional levels. \\
+\bottomrule
+\end{tabular}
+\caption{Every parameter in the pipeline, its value, and the reason for it.}
+\label{tab:params}
+\end{table}
+
+\section{Results so far}
+\label{sec:results}
+
+\paragraph{A note on the test year.} We ran the 2025 test year once to produce these numbers, and no model was tuned using them. From now on, any model change will be judged on the 2024 calibration year, and the test results will be reported for the frozen models only.
+
+\subsection{Next-day forecasts}
+Table~\ref{tab:h1} shows the main result.
+All three learned models beat persistence by 11\% to 12\% MAE and also cut RMSE from 5.08 to about 4.3.
+They are within 0.04~\ug{} of each other: random forest is lowest on 2025, ridge was lowest on 2024 (MAE 2.299 versus 2.304 for random forest and 2.333 for boosting).
+The seasonal baseline alone is worse than persistence at $h=1$.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & MAE & RMSE & Bias & Skill & High MAE & POD & FAR & Cov.\ 80/95 \\
+\midrule
+Persistence & 2.866 & 5.080 & $-0.015$ & 0.000 & 6.727 & 0.474 & 0.522 & 0.78 / 0.94 \\
+Seasonal & 3.334 & 5.010 & 0.321 & $-0.163$ & 8.768 & 0.001 & 0.000 & 0.78 / 0.94 \\
+Ridge & 2.549 & 4.290 & 0.038 & 0.111 & 6.639 & 0.284 & 0.372 & 0.79 / 0.94 \\
+Random forest & \textbf{2.520} & \textbf{4.245} & 0.035 & \textbf{0.121} & 6.660 & 0.298 & 0.395 & 0.78 / 0.94 \\
+Gradient boosting & 2.559 & 4.295 & 0.017 & 0.107 & 6.753 & 0.294 & 0.456 & 0.79 / 0.94 \\
+\bottomrule
+\end{tabular}
+\caption{Next-day ($h=1$) results on the 2025 test year, 7,465 forecasts, 884 high-pollution days. Errors in \ug{}.}
+\label{tab:h1}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{06_model_comparison_h1.png}
+\caption{Overall and high-pollution-day MAE by model at $h=1$, 2025.}
+\end{figure}
+
+\paragraph{High-pollution days.} The learned models do not help much on high days. Their MAE on those days (6.64 to 6.75) is close to persistence (6.73). They also flag fewer high days than persistence (POD about 0.29 versus 0.47), though with fewer false alarms. Figure~\ref{fig:timeline} shows why. At Troost (Kansas City), ridge forecast 13.9~\ug{} the day before a 60.4~\ug{} spike on March 14, 2025, and 13.4 before a 53.6 spike on August 1, 2025. The models then over-predict the day after, because they see today's spike in their lag features. Sudden smoke and dust plumes cannot be predicted from past \pmtwo{} alone.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{09_timeline_example.png}
+\caption{Next-day forecasts at Troost, Kansas City, in 2025, with ridge 80\% and 95\% intervals. This is a preview of the final timeline deliverable.}
+\label{fig:timeline}
+\end{figure}
+
+\subsection{Forecasting further ahead}
+Figure~\ref{fig:horizon} and Table~\ref{tab:horizon} show error by horizon.
+Skill drops fast. By 3 days ahead, all learned models are within 0.1~\ug{} of the seasonal baseline, and gradient boosting is slightly worse than it at 3, 5 and 7 days.
+Weather systems typically replace the air over the region every few days, so today's reading says little about next week.
+Forecasting beyond 2 to 3 days would need weather forecasts as inputs.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Model & $h=1$ & $h=2$ & $h=3$ & $h=5$ & $h=7$ \\
+\midrule
+Persistence & 2.866 & 3.827 & 4.214 & 4.286 & 4.525 \\
+Seasonal & 3.334 & 3.342 & 3.341 & 3.331 & 3.332 \\
+Ridge & 2.549 & 3.130 & \textbf{3.250} & \textbf{3.253} & \textbf{3.273} \\
+Random forest & \textbf{2.520} & \textbf{3.129} & 3.278 & 3.274 & 3.316 \\
+Gradient boosting & 2.559 & 3.218 & 3.356 & 3.393 & 3.417 \\
+\bottomrule
+\end{tabular}
+\caption{Test MAE (\ug{}) by forecast horizon, 2025.}
+\label{tab:horizon}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{05_horizon_decay.png}
+\caption{Test MAE versus forecast horizon.}
+\label{fig:horizon}
+\end{figure}
+
+\subsection{Uncertainty intervals}
+On 2024, the intervals hit their targets by construction (80.0\% and 95.0\%).
+On 2025 they run slightly low, at 78\% to 79\% and 94\% (Figure~\ref{fig:coverage}).
+2025 was a harder year than 2024. Even persistence RMSE rose from 3.89 to 5.08.
+Coverage also varies by season. Ridge's 80\% interval covers 80.9\% in winter but only 74.9\% in summer, when smoke events are more common.
+A single interval width for all seasons is too narrow in summer and slightly too wide in winter.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{07_interval_reliability.png}
+\caption{Empirical coverage of the 80\% and 95\% intervals on 2025, by model (left) and by season for ridge (right).}
+\label{fig:coverage}
+\end{figure}
+
+\subsection{Errors by season, state and monitor}
+Spring and summer are hardest (ridge MAE 2.92 in MAM and 2.88 in JJA, versus 2.19 in DJF and 2.24 in SON). The two states are similar (ridge MAE 2.57 in Kansas, 2.54 in Missouri).
+Ridge loses to persistence at two western Kansas monitors, 16th \& Arcade Ave.\ (skill $-0.27$) and Dodge City ($-0.10$). Both opened recently and have little or no training history. They use the all-site climatology, and the pooled model is dominated by the eastern urban monitors. This is a guess about the cause that we still need to test.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{08_error_by_season_site.png}
+\caption{Next-day test MAE by season and by monitor.}
+\end{figure}
+
+\subsection{What the models rely on}
+Both ridge and gradient boosting rank today's reading ($\text{lag}_0$) first, the regional mean second, and the seasonal climatology among the top three (Figure~\ref{fig:importance}).
+This confirms the intuition behind the features: tomorrow looks like today, pulled toward the regional and seasonal levels.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{10_feature_importance.png}
+\caption{Ridge standardized coefficients and gradient boosting permutation importance at $h=1$.}
+\label{fig:importance}
+\end{figure}
+
+\section{Known limitations}
+\begin{itemize}
+\item \textbf{No weather inputs.} This is the main reason spikes are missed and long horizons fall to the seasonal average.
+\item \textbf{One interval width per model.} Coverage is too low in summer.
+\item \textbf{New western Kansas sites.} The pooled model does poorly at monitors with little training history.
+\item \textbf{Duplicate instrument codes.} On 792 monitor-days, one T640 monitor appears under two instrument codes, and the values differ by up to 2.7~\ug{}. We average them, which is reasonable for the value, but the instrument count for those days is overstated.
+\item \textbf{Event labels are inferred.} Causes come from timing and location only.
+\end{itemize}
+
+\section{Next steps}
+\label{sec:future}
+
+\begin{enumerate}
+\item \textbf{Coverage gaps (Phase 5).} Measure each census tract's distance to the nearest monitor using free Census population data. Report the share of the population more than 10, 20 and 50~km from a monitor in each state, and map the unmonitored areas.
+\item \textbf{Estimating between monitors (Phase 5).} Hide one monitor at a time and estimate its same-day value from the others (inverse-distance weighting). This answers ``how wrong are we between monitors''. It is reported separately from forecast error, as the assignment requires.
+\item \textbf{Map and timeline deliverable (Phase 6).} An interactive map of monitor locations and coverage gaps, linked to a timeline like Figure~\ref{fig:timeline} showing readings, forecasts and uncertainty bands.
+\item \textbf{Weather data (optional challenge).} Add NOAA daily weather (temperature, wind, precipitation, humidity) and measure how much each group improves forecasts. Observed weather on the target day counts as future information, so it can only be reported as an upper bound.
+\item \textbf{Model improvements, judged on 2024 only.} Season-dependent interval widths, local features for sparse western sites, and light hyperparameter tuning of the tree models.
+\item \textbf{Ethics and final report.} Monitors do not represent every resident equally, and rural areas are the least covered. The final report will name the under-covered areas, state clearly that this is not health advice, and point out that forecasts fail most on smoke days.
+\end{enumerate}
+
+\section*{Reproducibility}
+The full pipeline reruns from three commands: \texttt{python src/download.py}, \texttt{python src/clean.py}, and \texttt{python src/forecast.py} (about 45 seconds).
+\texttt{notebooks/01\_eda.ipynb} walks through the data and \texttt{notebooks/02\_forecasting.ipynb} walks through the models.
+All figures and tables in this report are produced by those scripts.
+
+\end{document}

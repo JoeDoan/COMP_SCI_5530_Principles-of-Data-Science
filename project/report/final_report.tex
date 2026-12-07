@@ -1,0 +1,431 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt}
+\graphicspath{{figures/}}
+
+\newcommand{\ug}{$\mu$g/m$^3$}
+\newcommand{\pmtwo}{PM$_{2.5}$}
+
+\title{Forecasting Air Quality and Monitor Coverage in Missouri and Kansas\\[4pt]
+\large Final Report, CS 5530 Principles of Data Science, Project 14}
+\author{}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This project investigates two questions for fine particulate matter (\pmtwo{}, EPA parameter 88101) across Missouri and Kansas from 2018 through 2025: how accurately time-ordered models can forecast daily \pmtwo{} at regulatory monitors without weather inputs, and where residents live far from any active monitor.
+We built a reproducible pipeline that reduces 169,394 raw EPA AirData rows to 55,123 unique monitor-days across 25 monitors (22 active in 2025) and evaluates two baselines (persistence and seasonal climatology) against three learned models (ridge regression, random forest, and L1-loss histogram gradient boosted trees) at horizons of 1, 2, 3, 5, and 7 days with split-conformal 80\% and 95\% prediction intervals.
+All modeling refinements were validated strictly on the 2024 calibration year, which selected L1 gradient boosting (2024 MAE 2.244~\ug{}).
+On the held-out 2025 test year ($n=7{,}465$), L1 gradient boosting lowers next-day MAE by 14.3\% relative to persistence (2.455 versus 2.866~\ug{}), followed by random forest (2.504~\ug{}, +12.6\%, best RMSE at 4.227~\ug{}) and ridge regression (2.521~\ug{}, +12.0\%).
+Replacing an all-site climatology fallback with the geographically nearest training monitor turned western Kansas monitors from negative to positive skill.
+By 3 days ahead, all models approach seasonal climatology, and every model misses sudden smoke and dust plumes that arrive without warning in past \pmtwo{}.
+Separately, linking all 2,483 2020 U.S.\ Census tract centers of population (9,092,793 residents) to the 22 active 2025 monitors shows that 72.1\% (6,555,402) live more than 10~km from an in-state monitor, 53.5\% (4,865,949) live more than 20~km away, and 34.2\% (3,108,062) live more than 50~km away, leaving major population centers such as Boone County (Columbia, MO) and Jasper County (Joplin, MO) unmonitored.
+An offline interactive HTML explorer (\texttt{report/air\_quality\_dashboard.html}) pairs the tract coverage map with linked 2025 forecast timelines for all 22 monitors.
+\end{abstract}
+
+\section{Project questions, scope, and design invariants}
+
+Project 14 asks two linked questions.
+First, how accurately can we forecast tomorrow's \pmtwo{} level at each regulatory monitor, and how fast does skill decay over a 7-day lead time?
+Second, where is regulatory air-monitor coverage limited across the population?
+Three design invariants govern every script, notebook, and table in this work:
+
+\begin{itemize}
+\item \textbf{Pollutant choice.} We model \pmtwo{} (EPA parameter 88101, Federal Reference and Equivalent Methods) rather than ozone. \pmtwo{} monitors operate year round, whereas many ozone sites shut down in winter so most missing days reflect seasonal schedules rather than outages.
+\item \textbf{Strict temporal versus spatial separation.} Forecasting future readings at monitored sites is kept completely separate from measuring monitor coverage gaps across unmonitored Census tracts. No spatial interpolation error is mixed into forecast metrics.
+\item \textbf{Zero future leakage.} Every feature for an issue day $t$ depends strictly on observations on or before day $t$. Splits are chronological (2018--2023 train, 2024 calibration, 2025 held-out test), cross-validation is blocked by date with a horizon gap, and model selection never inspects 2025.
+\end{itemize}
+
+\paragraph{Why we expanded from Kansas City to Missouri and Kansas.}
+Early in the project, we tested whether expanding from the Kansas City metro (8 monitors, 16,082 monitor-days) to all of Missouri and Kansas (25 monitors, 55,123 monitor-days) reduced error on Kansas City sites in 2024.
+Training on more than three times as many rows improved Kansas City next-day MAE by only 0.5\% to 2.0\% (Table~\ref{tab:expansion}): with roughly a dozen lag and seasonal features, Kansas City already had enough observations to avoid overfitting, and residual error was driven by missing weather drivers rather than sample size.
+We retained the two-state scope for two substantive reasons: first, state scale exposes major rural and mid-sized city monitoring gaps; second, the Kansas City metro straddles the state line, so a Missouri-only study would split one airshed in half and drop Kansas sites such as JFK and Heritage Park.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Model & Trained on KC (11,128 rows) & Trained on MO + KS (36,966 rows) \\
+\midrule
+Ridge regression & 2.287 & 2.259 \\
+Random forest & 2.335 & 2.323 \\
+Gradient boosted trees & 2.421 & 2.372 \\
+\bottomrule
+\end{tabular}
+\caption{Early ablation of next-day MAE (\ug{}) on Kansas City monitors in 2024 using the preliminary feature set and cleaning rules. The modest gain confirmed that expansion serves spatial coverage and bistate completeness rather than reducing overfitting.}
+\label{tab:expansion}
+\end{table}
+
+\section{Data sources and cleaning pipeline}
+
+\subsection{Sources}
+Two public-domain federal datasets power the pipeline:
+\begin{enumerate}
+\item \textbf{EPA AirData Daily \pmtwo{} (parameter 88101).} Eight annual zip archives (\texttt{daily\_88101\_2018.zip} through \texttt{2025.zip}) downloaded idempotently by \texttt{src/download.py} from the EPA AirData portal (\url{https://aqs.epa.gov/aqsweb/airdata/download_files.html}, accessed October 2026). Lower-grade non-regulatory monitors (parameter 88502) are excluded.
+\item \textbf{U.S.\ Census 2020 Tract Centers of Population and County Reference.} State tract files \texttt{CenPop2020\_Mean\_TR20.txt} (Kansas, 829 tracts) and \texttt{TR29.txt} (Missouri, 1,654 tracts) plus \texttt{national\_county2020.txt}, downloaded and cached atomically by \texttt{src/coverage.py} from \texttt{www2.census.gov} (accessed December 1, 2026). Using population-weighted centers rather than geographic centroids places rural tract coordinates where residents actually live.
+\end{enumerate}
+
+Figure~\ref{fig:map} shows all 25 regulatory \pmtwo{} monitors recorded in Missouri and Kansas between 2018 and 2025.
+Fourteen sit in the two largest metros (8 in Kansas City, 6 in St.\ Louis), seven sit in smaller metros (Wichita, Topeka, St.\ Joseph, Springfield, Dodge City), and four are non-metro sites.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{00_monitor_map.png}
+\caption{The 25 \pmtwo{} monitors in Missouri and Kansas (2018--2025), colored by metro group and sized by observed days.}
+\label{fig:map}
+\end{figure}
+
+\subsection{Cleaning rules and audit}
+Raw AirData files repeat the same monitor-day across hourly summaries, raw versus EPA-corrected optical streams, exceptional-event variants, and co-located instruments.
+Table~\ref{tab:funnel} summarizes how \texttt{src/clean.py} reduces 169,394 raw Missouri and Kansas rows into 55,123 unique monitor-days with zero missing values, and Figure~\ref{fig:cleaning} illustrates the empirical diagnostics behind each filter.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Stage & Rows left & Rows dropped \\
+\midrule
+Raw rows, Missouri and Kansas & 169,394 & \\
+Keep 24-hour durations (\texttt{24 HOUR}, \texttt{24-HR BLK AVG}) & 85,311 & 84,083 \\
+Drop uncorrected Teledyne T640 / T640X streams (codes 236, 238) & 69,834 & 15,477 \\
+Drop \texttt{Excluded} exceptional-event rows & 69,831 & 3 \\
+Require $\geq 75\%$ daily observation completeness & 69,831 & 0 \\
+Average co-located instruments at the same site and day & 55,123 & 14,708 \\
+\bottomrule
+\end{tabular}
+\caption{Cleaning funnel in \texttt{src/clean.py}. The resulting \texttt{daily.parquet} table has exactly one row per \texttt{(site\_id, date)}.}
+\label{tab:funnel}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Hourly duplicates.} Continuous instruments report each day both as a \texttt{1 HOUR} summary and as a 24-hour block average. Keeping only 24-hour rows removes 84,083 duplicates along with all 1,391 incomplete hourly rows ($<75\%$ of hours observed; Figure~\ref{fig:cleaning}C). Every remaining 24-hour row reports 100\% completeness.
+\item \textbf{Uncorrected Teledyne T640 / T640X optical bias.} In raw Missouri and Kansas rows, Teledyne optical instruments appear under uncorrected method codes \texttt{236} (T640, 2,871 raw rows) and \texttt{238} (T640X, 28,242 raw rows) alongside EPA-aligned codes \texttt{636}/\texttt{638} (Network Data Alignment enabled) and \texttt{736}/\texttt{738} (Corrected). On every paired site-day, the uncorrected stream reads higher, averaging $+1.20$~\ug{} for T640X (13,302 pairs) and $+1.34$~\ug{} for T640 (1,426 pairs; Figure~\ref{fig:cleaning}A). Every uncorrected site-day has a corrected counterpart, so dropping uncorrected streams loses zero days while preventing 9 false site-days above the 35.5~\ug{} daily NAAQS cutoff.
+\item \textbf{Exceptional events and missing site names.} We drop the 3 \texttt{Excluded} rows where EPA stripped event hours so the series reflects measured air, and fill missing \texttt{Local Site Name} values from \texttt{Address} (such as \texttt{1076 E 103rd St.\ Kansas City, MO 64131}) and missing \texttt{CBSA Name} values with \texttt{Non-metro}.
+\item \textbf{Negative FDMS readings and extreme events kept.} Exactly 97 cleaned monitor-days fall below 0~\ug{} (minimum $-7.2$~\ug{} at South Broadway, St.\ Louis), all from Thermo FDMS instruments on clean days (Figure~\ref{fig:cleaning}B). Following EPA convention, we retain them in \texttt{daily.parquet} so averages are not biased upward, and keep every real high-pollution event so models are evaluated honestly on the days that matter most.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{01_raw_anomalies_and_cleaning.png}
+\caption{Raw data diagnostics behind \texttt{src/clean.py}: (A) positive bias of uncorrected T640/T640X streams against paired EPA-aligned readings, (B) sub-zero readings from Thermo FDMS instruments, (C) incomplete \texttt{1 HOUR} rows removed by the 24-hour filter, and (D) raw versus cleaned \pmtwo{} distributions.}
+\label{fig:cleaning}
+\end{figure}
+
+\section{Exploratory findings}
+
+\subsection{Monitor continuity and network churn}
+Figure~\ref{fig:continuity} reveals sharp operational differences between the two states.
+Missouri sites ran nearly continuously across 2018--2025, whereas Kansas accounts for 21 of the 24 outages longer than 30 days.
+Wichita HD alone experienced 8 extended outages totaling 724 missing days, including a 193-day gap in 2024.
+The active network also shifted over time: three monitors closed (Pawnee \& Glenn in 2019, Justice Center in 2019, and Blue Ridge, I-70 in April 2023) while three opened (16th \& Arcade Ave.\ in late 2023, Dodge City Community College in 2024, and 1076 E 103rd St.\ in January 2025).
+Consequently, 20 monitors operated in 2022 (7 KS, 13 MO) and 22 operated in 2025 (9 KS, 13 MO).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{02_missing_days_and_continuity.png}
+\caption{Daily reporting matrix by monitor (top) and active operational windows with gaps exceeding 30 days highlighted in red (bottom).}
+\label{fig:continuity}
+\end{figure}
+
+\subsection{Seasonality and the Flint Hills April bump}
+Monthly averages peak in summer across every metro group (July mean 9.14~\ug{} in Kansas City and 10.17~\ug{} in St.\ Louis) and reach their lows in spring or autumn (October 5.93~\ug{} in Kansas City; April 6.82~\ug{} in St.\ Louis; Figure~\ref{fig:seasonal}).
+Kansas exhibits a distinct April bump (8.46~\ug{} versus 6.68~\ug{} in Missouri) consistent with annual Flint Hills tallgrass prairie prescribed burning.
+Day-of-week variation is tiny (0.32 to 0.71~\ug{} total spread across groups), with Sunday or Monday lowest everywhere.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{03_seasonal_and_dow_patterns.png}
+\caption{Monthly mean \pmtwo{} by metro group showing summer peaks and the Kansas April bump (left), alongside minor day-of-week variation (right).}
+\label{fig:seasonal}
+\end{figure}
+
+\subsection{Top-1\% pollution episodes}
+The top 1\% of cleaned monitor-days are readings $\geq 23.6$~\ug{}, spanning 554 monitor-days across 201 dates (Figure~\ref{fig:events}).
+The highest reading in the eight-year record is 120.1~\ug{} at Peck, Kansas on April 5, 2024, when nearby Wichita HD reached 97.3~\ug{}.
+Cross-checking dates and locations suggests likely causes (hypotheses rather than formal source attribution): 47 spring dates in Kansas align with Flint Hills prescribed burns, 11 dates align with July 4 fireworks, and 13 dates in June and September 2023 align with Canadian wildfire smoke transport.
+Another 130 dates, including the broadest episode on August 1, 2025 (18 monitors simultaneously in the top 1\%), remain unattributed without external meteorological or satellite smoke data.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{04_unusual_events_timeline.png}
+\caption{Daily regional \pmtwo{} across all Missouri and Kansas monitors (2018--2025), with the nine largest episodes numbered.}
+\label{fig:events}
+\end{figure}
+
+\section{Forecasting methodology and 2024-validated refinements}
+
+\subsection{Causal feature design and splits}
+For monitor $s$, issue day $t$, and horizon $h \in \{1, 2, 3, 5, 7\}$, the target is $y = \text{\pmtwo}(s, t+h)$.
+Rows are split strictly by \texttt{target\_date}: 2018--2023 for training, 2024 for calibration and model selection, and 2025 for final held-out testing.
+No imputation is used; every model (including baselines) is fit and scored on the exact same complete-case rows (36,600 train, 6,684 cal, and 7,465 test rows at $h=1$, tapering slightly to 35,693, 6,584, and 7,386 at $h=7$).
+
+Following our progress report, we tested refinements exclusively on the 2024 calibration year before touching 2025 again:
+\begin{enumerate}
+\item \textbf{Dropping day-of-week (\texttt{dow}) to a 12-feature set.} Because weekday variation is under 0.7~\ug{}, removing \texttt{dow} reduced noise across horizons, leaving 12 strictly causal inputs: recent lags (\texttt{lag0}, \texttt{lag1}, \texttt{lag2}, \texttt{lag3}, \texttt{lag6}), backward rolling statistics (\texttt{roll7\_mean}, \texttt{roll7\_max}, \texttt{roll30\_mean}), same-day regional mean across active monitors (\texttt{net\_mean\_t}), smoothed target-day seasonal climatology (\texttt{clim\_target}), and circular calendar harmonics (\texttt{doy\_sin}, \texttt{doy\_cos}).
+\item \textbf{Nearest-monitor train-only climatology fallback.} In the progress report, five monitors with fewer than 365 training days fell back to the pooled all-site climatology, which is dominated by eastern urban sites (Kansas City and St.\ Louis) and biased western Kansas forecasts upward. In \texttt{src/features.py}, each short-history monitor now inherits the 31-day circularly smoothed training-only curve of the geographically nearest eligible monitor (Dodge City and 16th \& Arcade Ave.\ inherit Cedar Bluff; 1076 E 103rd St.\ inherits Blue Ridge, I-70; Justice Center inherits Heritage Park; Pawnee \& Glenn inherits Wichita HD).
+\item \textbf{Date-blocked cross-validation with a horizon gap.} Standard row-wise time-series splits can place multiple monitors from the same day on both sides of a fold boundary and allow training targets at $t+h$ to overlap validation issues. Function \texttt{date\_blocked\_splits} in \texttt{src/models.py} builds 5 expanding folds over unique \texttt{issue\_date} values with a gap of $h+1$ days so every training \texttt{target\_date} strictly precedes every validation \texttt{issue\_date}.
+\item \textbf{L1-loss gradient boosting and tighter tree regularization.} Tuning on 2024 calibration selected L1 loss (\texttt{loss="absolute\_error"}) with 100 rounds, 15 max leaves, minimum 50 samples per leaf, and L2 regularization 5.0 for \texttt{HistGradientBoostingRegressor} (keeping \texttt{early\_stopping=False} so internal random splits cannot leak future dates), alongside shallower regularized trees for \texttt{RandomForestRegressor} (\texttt{max\_depth=10}, \texttt{min\_samples\_leaf=40}).
+\item \textbf{Non-negative forecast and lower-bound clipping.} Learned point forecasts $\hat y$ and conformal lower bounds are clipped at $0.0$~\ug{}, while raw FDMS negatives remain unclipped in observed $y$.
+\end{enumerate}
+
+\paragraph{Automated leakage verification.}
+Three automated assertions in \texttt{tests/test\_no\_leakage.py} verify zero future leakage: (1) corrupting all \pmtwo{} readings after June 30, 2024 produces bit-identical features for all \texttt{issue\_date} $\leq$ June 30, 2024 while changing later targets; (2) corrupting all 2024--2025 readings leaves \texttt{clim\_target} bit-identical everywhere; and (3) every fold returned by \texttt{date\_blocked\_splits} across all five horizons has disjoint issue dates and satisfies $\max(\text{target\_date}_\text{train}) < \min(\text{issue\_date}_\text{val})$. All three tests pass.
+
+\subsection{Split conformal intervals and why seasonal widths were rejected}
+For each model and horizon, we compute absolute residuals $|y - \hat y|$ on the 2024 calibration year ($n=6{,}684$ at $h=1$) and take the finite-sample split-conformal quantile at rank $\lceil (n+1)(1-\alpha) \rceil$ for $\alpha \in \{0.20, 0.05\}$ to form $[\max(\hat y - q, 0),\; \hat y + q]$.
+We also tested calibrating separate conformal half-widths per season on 2024 to address summer under-coverage, and rejected it on empirical grounds: a single calibration year contains only about 90 unique dates per season (and site errors on the same day are spatially correlated), so single-year seasonal quantiles overfit 2024's specific spring and summer smoke dates and destabilized out-of-sample coverage rather than improving reliability.
+Table~\ref{tab:params} documents the final frozen configuration.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{p{3.6cm}p{3.4cm}p{7.0cm}}
+\toprule
+Parameter & Final value & Rationale \\
+\midrule
+Train / cal / test & 2018--23 / 2024 / 2025 & Chronological splits; 2024 locked for tuning and conformal calibration, 2025 for final reporting. \\
+Horizons & 1, 2, 3, 5, 7 days & Direct per-horizon models; $h=1$ primary target, $h=2..7$ measure lead-time decay. \\
+High-day threshold & 12.2~\ug{} & 90th percentile of 2024 daily \pmtwo{} across all sites (35.5~\ug{} occurs too rarely for stable POD/FAR). \\
+Features (12) & 5 lags, 3 rolling, \texttt{net\_mean\_t}, \texttt{clim\_target}, \texttt{doy\_sin/cos} & Strictly backward-looking; \texttt{dow} dropped after 2024 ablation. \\
+Climatology fallback & Nearest eligible site ($<365$ train days) & Prevents urban all-site averages from biasing sparse western Kansas monitors. \\
+Ridge $\alpha$ & 5-fold date-blocked CV on $10^{-2}..10^{4}$ (25 pts) & Selected: 0.01 ($h=1$), 1,000 ($h=2$), 1,778 ($h=3,7$), 3,162 ($h=5$). Stronger shrinkage as signal fades. \\
+Random forest & 300 trees, depth $\leq 10$, leaf $\geq 40$, 50\% features & Regularized on 2024 cal to avoid memorizing isolated spikes; \texttt{random\_state=42}. \\
+GBDT & L1 loss, lr 0.05, 100 iters, 15 leaves, leaf $\geq 50$, L2=5 & Selected on 2024 cal MAE; \texttt{early\_stopping=False} to prevent random future splits; \texttt{random\_state=42}. \\
+Intervals & Pooled 2024 split conformal (80\%, 95\%), clipped $\geq 0$ & Distribution-free finite-sample quantiles; 1-year seasonal widths rejected due to high variance. \\
+\bottomrule
+\end{tabular}
+\caption{Frozen parameters in \texttt{src/features.py} and \texttt{src/models.py} (\texttt{report/tables/model\_params.csv}).}
+\label{tab:params}
+\end{table}
+
+\section{Forecasting results on the held-out 2025 test year}
+\label{sec:results}
+
+\subsection{Next-day performance and L1 versus L2 trade-offs}
+Model selection on 2024 calibration ($h=1$, $n=6{,}684$) ranked L1 GBDT first (MAE 2.244~\ug{}), followed by ridge (2.266), random forest (2.285), persistence (2.541), and seasonal climatology (2.992).
+Table~\ref{tab:h1} and Figure~\ref{fig:h1} report the final held-out 2025 test results ($n=7{,}465$, 884 high-pollution days $\geq 12.2$~\ug{}).
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & MAE & RMSE & Bias & Skill & High MAE & POD & FAR & Cov.\ 80/95 \\
+\midrule
+Persistence & 2.866 & 5.080 & $-0.015$ & 0.000 & 6.727 & 0.474 & 0.522 & 0.780 / 0.939 \\
+Seasonal & 3.238 & 4.954 & $+0.157$ & $-0.130$ & 8.792 & 0.001 & 0.000 & 0.780 / 0.937 \\
+Ridge & 2.521 & 4.277 & $-0.029$ & 0.120 & \textbf{6.656} & 0.278 & 0.380 & \textbf{0.788} / 0.939 \\
+Random forest & 2.504 & \textbf{4.227} & $-0.020$ & 0.126 & 6.709 & \textbf{0.291} & 0.398 & 0.782 / \textbf{0.941} \\
+GBDT (L1) & \textbf{2.455} & 4.256 & $-0.432$ & \textbf{0.143} & 7.170 & 0.215 & \textbf{0.347} & 0.787 / 0.940 \\
+\bottomrule
+\end{tabular}
+\caption{Next-day ($h=1$) performance on the held-out 2025 test year ($n=7{,}465$; 884 high-pollution days $\geq 12.2$~\ug{}). Errors and bias in \ug{} (\texttt{report/tables/metrics\_overall.csv}).}
+\label{tab:h1}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{06_model_comparison_h1.png}
+\caption{Next-day test MAE across all days (left) and on high-pollution days $\geq 12.2$~\ug{} (right), 2025.}
+\label{fig:h1}
+\end{figure}
+
+Every learned model beats persistence by 12.0\% to 14.3\% in MAE and cuts RMSE from 5.080 to 4.227--4.277~\ug{}.
+Comparing L1 GBDT against L2-trained ridge and random forest highlights an important operational trade-off.
+Because daily \pmtwo{} is right-skewed, optimizing L1 loss targets the conditional median rather than the conditional mean.
+That earns GBDT the lowest overall MAE (2.455~\ug{}, +14.3\% skill) and lowest false alarm ratio (FAR 0.347), but pulls predictions slightly downward (mean bias $-0.432$~\ug{}), raising high-day MAE (7.170 versus 6.656~\ug{} for ridge) and cutting probability of detection on high-pollution days (POD 0.215 versus 0.291 for random forest and 0.278 for ridge).
+If an application prioritizes high-day sensitivity or squared error, random forest (RMSE 4.227, POD 0.291) or ridge (high-day MAE 6.656) is preferable to L1 GBDT.
+
+Figure~\ref{fig:timeline} shows why all models still miss sudden episodes at Troost (Kansas City).
+On March 14, 2025 (observed 60.45~\ug{}), ridge forecast 13.92~\ug{} and GBDT forecast 11.17~\ug{}.
+On August 1, 2025 (observed 53.55~\ug{}), ridge forecast 13.40~\ug{} and GBDT forecast 13.92~\ug{}.
+Because both spikes arrived abruptly via regional transport rather than gradual local buildup, past \pmtwo{} carries no precursor signal, and lagged features then cause brief over-prediction the following day.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{09_timeline_example.png}
+\caption{Next-day forecasts at Troost, Kansas City (\texttt{29-095-0034}) in 2025 with ridge 80\% and 95\% conformal intervals and GBDT point forecasts.}
+\label{fig:timeline}
+\end{figure}
+
+\subsection{Horizon decay (1 to 7 days ahead)}
+Table~\ref{tab:horizon} and Figure~\ref{fig:horizon} show how quickly predictability decays without weather forecasts.
+Persistence degrades rapidly from 2.866~\ug{} at $h=1$ to 4.525~\ug{} at $h=7$.
+By $h=3$, ridge (3.202~\ug{}) and random forest (3.214~\ug{}) sit within 0.04~\ug{} of seasonal climatology (3.245~\ug{}).
+L1 GBDT maintains a steady 0.14--0.16~\ug{} MAE edge over seasonal climatology across $h=3, 5, 7$ (3.091, 3.077, and 3.094~\ug{}) primarily because predicting the conditional median rather than the mean improves L1 error on right-skewed readings, not because week-old \pmtwo{} forecasts next week's synoptic weather.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Model & $h=1$ & $h=2$ & $h=3$ & $h=5$ & $h=7$ \\
+\midrule
+Persistence & 2.866 & 3.827 & 4.214 & 4.286 & 4.525 \\
+Seasonal & 3.238 & 3.245 & 3.245 & 3.233 & 3.232 \\
+Ridge & 2.521 & 3.087 & 3.202 & 3.196 & 3.209 \\
+Random forest & 2.504 & 3.073 & 3.214 & 3.217 & 3.240 \\
+GBDT (L1) & \textbf{2.455} & \textbf{2.964} & \textbf{3.091} & \textbf{3.077} & \textbf{3.094} \\
+\bottomrule
+\end{tabular}
+\caption{Held-out 2025 test MAE (\ug{}) by forecast horizon (\texttt{report/tables/metrics\_overall.csv}).}
+\label{tab:horizon}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{05_horizon_decay.png}
+\caption{Test MAE versus forecast lead time (1 to 7 days ahead), 2025.}
+\label{fig:horizon}
+\end{figure}
+
+\subsection{Interval reliability, seasonal and site breakdowns, and western Kansas recovery}
+On 2024 calibration, split-conformal intervals hit their 80.0\% and 95.0\% targets by construction.
+On 2025, which had heavier extremes than 2024 (persistence RMSE rose from 3.890 to 5.080~\ug{}), empirical coverage sits slightly below nominal at 78.0\%--78.8\% (80\% band) and 93.7\%--94.1\% (95\% band; Figure~\ref{fig:coverage}).
+For GBDT ($h=1$, average width 6.67~\ug{} at 80\% and 12.05~\ug{} at 95\%), seasonal 80\% coverage reaches 80.4\% in DJF and 80.2\% in SON, dipping to 77.0\% in both MAM and JJA when burning and smoke episodes are concentrated (95\% coverage: 96.0\% DJF, 92.3\% MAM, 93.2\% JJA, 94.3\% SON).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{07_interval_reliability.png}
+\caption{Empirical coverage of 80\% and 95\% split-conformal intervals on 2025 by model (left) and by season for the 2024-selected model, GBDT (right).}
+\label{fig:coverage}
+\end{figure}
+
+Errors are highest in spring and summer (GBDT MAE 2.78~\ug{} in MAM and 2.78~\ug{} in JJA versus 2.09~\ug{} in DJF and 2.21~\ug{} in SON; Figure~\ref{fig:season_site}) and closely balanced across states (Kansas GBDT MAE 2.41~\ug{}, +13.4\% skill; Missouri 2.48~\ug{}, +15.0\% skill).
+Most notably, the nearest-monitor climatology fallback resolved the western Kansas failure noted in the progress report.
+At Dodge City Community College, ridge skill rose from $-10\%$ to $+4.5\%$, random forest reached $+6.6\%$, and GBDT reached $+10.7\%$ (MAE 1.729 versus persistence 1.936~\ug{}).
+At 16th \& Arcade Ave., ridge improved from $-27\%$ to $-4.1\%$, random forest turned positive ($+0.7\%$), and GBDT reached $+7.8\%$ (MAE 1.537 versus persistence 1.667~\ug{}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{08_error_by_season_site.png}
+\caption{Next-day 2025 test MAE by target season (left) and by individual monitor sorted by GBDT MAE (right).}
+\label{fig:season_site}
+\end{figure}
+
+Figure~\ref{fig:importance} confirms that both linear and tree models rely on the same three core predictors: today's reading (\texttt{lag0}: ridge standardized coefficient $+2.097$, GBDT 2024 permutation MAE $+0.786$~\ug{}), the same-day regional network mean (\texttt{net\_mean\_t}: $+0.901$, $+0.092$), and target-day climatology (\texttt{clim\_target}: $+0.684$, $+0.073$), with 30-day context (\texttt{roll30\_mean}: $+0.216$, $+0.013$) a distant fourth.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{10_feature_importance.png}
+\caption{Ridge standardized coefficients (left) and GBDT permutation importance evaluated on the 2024 calibration year (right) at $h=1$.}
+\label{fig:importance}
+\end{figure}
+
+\section{Spatial monitor coverage gaps (Phase 5A)}
+\label{sec:coverage}
+
+To quantify where monitor coverage is limited without conflating spatial gaps with temporal forecast error, \texttt{src/coverage.py} computes great-circle Haversine distances ($R=6{,}371.0$~km) from every 2020 Census tract center of population in Kansas (829 tracts, 2,937,880 residents) and Missouri (1,654 tracts, 6,154,913 residents) to the nearest active EPA 88101 monitor in 2022 and in 2025.
+Table~\ref{tab:cov_state} compares both network snapshots, and Figure~\ref{fig:coverage_gaps} maps the 2025 tract distance bands alongside population-weighted cumulative coverage curves.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{rlrrrrrrr}
+\toprule
+Year & State & Tracts & Population & Sites & Med.\ (km) & Mean (km) & $>10$~km & $>20$ / $>50$~km \\
+\midrule
+2022 & Kansas & 829 & 2,937,880 & 7 & 20.2 & 42.3 & 72.5\% & 50.1\% / 30.5\% \\
+2022 & Missouri & 1,654 & 6,154,913 & 13 & 23.2 & 53.6 & 73.8\% & 54.2\% / 36.6\% \\
+2022 & Combined & 2,483 & 9,092,793 & 20 & 22.7 & 49.9 & 73.4\% & 52.8\% / 34.7\% \\
+\midrule
+2025 & Kansas & 829 & 2,937,880 & 9 & 17.7 & 37.0 & 67.5\% & 48.8\% / 28.8\% \\
+2025 & Missouri & 1,654 & 6,154,913 & 13 & 24.7 & 53.9 & 74.3\% & 55.8\% / 36.7\% \\
+2025 & Combined & 2,483 & 9,092,793 & 22 & 23.0 & 48.4 & 72.1\% & 53.5\% / 34.2\% \\
+\bottomrule
+\end{tabular}
+\caption{Population-weighted distance to the nearest active in-state EPA \pmtwo{} monitor in 2022 versus 2025 (\texttt{coverage\_by\_state.csv}).}
+\label{tab:cov_state}
+\end{table}
+
+Across Missouri and Kansas combined in 2025, more than half of residents (53.5\%, or 4,865,949 people) live over 20~km from an active in-state monitor, and more than one third (34.2\%, or 3,108,062 people) live over 50~km away.
+Between 2022 and 2025, Kansas reduced its population-weighted median distance from 20.2 to 17.7~km (and cut the share $>10$~km from 72.5\% to 67.5\%) after opening Dodge City and 16th \& Arcade Ave.
+Missouri's median distance edged upward from 23.2 to 24.7~km because its active monitor count remained 13 while Blue Ridge, I-70 (eastern Jackson County) closed in April 2023 and 1076 E 103rd St.\ opened farther south in Kansas City in January 2025.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{11_coverage_gaps.png}
+\caption{2020 Census tract centers of population colored by Haversine distance to the nearest active 2025 monitor (left) and population-weighted cumulative share of residents within distance $d$ for Missouri versus Kansas (right).}
+\label{fig:coverage_gaps}
+\end{figure}
+
+Table~\ref{tab:cov_counties} ranks the 10 counties with the most residents living more than 50~km from an active 2025 monitor.
+These gaps are not solely low-density rural counties. They include mid-sized university, regional medical, and state-capital hubs, notably Boone County (Columbia, MO: 183,610 residents, 173.1~km mean distance to Ladue), Jasper County (Joplin, MO: 122,761, 73.5~km), Cape Girardeau County (81,710, 140.1~km), Cole County (Jefferson City, MO: 77,279, 157.9~km), and Riley County (Manhattan, KS: 71,959, 81.8~km).
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrl}
+\toprule
+State & County & Pop. & $>50$~km & \% $>50$~km & Mean km & Nearest 2025 site \\
+\midrule
+MO & Boone County (Columbia) & 183,610 & 183,610 & 100.0\% & 173.1 & Ladue \\
+MO & Jasper County (Joplin) & 122,761 & 122,761 & 100.0\% & 73.5 & El Dorado Springs \\
+MO & Cape Girardeau County & 81,710 & 81,710 & 100.0\% & 140.1 & Arnold West \\
+MO & Cole County (Jefferson City) & 77,279 & 77,279 & 100.0\% & 157.9 & Arnold West \\
+KS & Riley County (Manhattan) & 71,959 & 71,959 & 100.0\% & 81.8 & KNI \\
+MO & Franklin County & 104,682 & 69,208 & 66.1\% & 53.4 & Arnold West \\
+MO & St.\ Francois County & 66,922 & 66,922 & 100.0\% & 69.0 & Arnold West \\
+KS & Reno County (Hutchinson) & 61,898 & 61,898 & 100.0\% & 67.2 & WICHITA HD \\
+MO & Lincoln County & 59,574 & 59,574 & 100.0\% & 63.8 & Ladue \\
+MO & Newton County & 58,648 & 58,648 & 100.0\% & 93.2 & El Dorado Springs \\
+\bottomrule
+\end{tabular}
+\caption{Top 10 counties in Missouri and Kansas ranked by 2020 residents living $>50$~km from an active 2025 in-state monitor (\texttt{coverage\_worst\_counties.csv}). All 10 counties have 100\% of residents $>20$~km from a monitor.}
+\label{tab:cov_counties}
+\end{table}
+
+\paragraph{Bordering-state caveat.}
+Distances in Tables~\ref{tab:cov_state} and~\ref{tab:cov_counties} are computed strictly against active monitors inside Missouri and Kansas.
+Residents near state borders (such as southeastern Missouri near Illinois or Kentucky, southwestern Missouri near Oklahoma or Arkansas, and northern Missouri near Iowa) may sit closer to an out-of-state EPA monitor not included in our two-state extract.
+Central Missouri (Boone and Cole Counties) and central Kansas (Riley and Reno Counties) sit deep inside their states and represent unambiguous monitoring gaps regardless of border effects.
+
+\section{Interactive map and timeline deliverable (Phase 6)}
+
+To allow interactive inspection of both research questions together, \texttt{src/dashboard.py} compiles a single self-contained HTML application at \texttt{report/air\_quality\_dashboard.html} (6.0~MB with Plotly.js embedded, requiring no local server or internet connection).
+The layout includes:
+\begin{itemize}
+\item \textbf{Header KPI strip and ethics notice.} Summarizes active 2025 monitors (22: 13 MO, 9 KS), best $h=1$ model performance (GBDT, 2.455~\ug{}, +14.3\% skill), and the population shares living $>20$~km (53.5\%, 4.87M) and $>50$~km (34.2\%, 3.11M) from a monitor, directly beneath a warning banner stating that the dashboard is an educational analysis rather than personal health advice.
+\item \textbf{Linked spatial map (left).} Plots all 22 active 2025 monitors over a toggleable layer of 2,483 Census tracts colored by distance band. Hover tooltips show county population and nearest monitor distance for tracts, and 2025 GBDT MAE, skill, and 95\% coverage for monitors. Clicking any monitor updates the timeline panel.
+\item \textbf{Linked 2025 forecast timeline (right).} Dropdowns switch across all 22 monitors, all 5 models (GBDT, Ridge, Random Forest, Persistence, Seasonal), and all 5 horizons ($h=1, 2, 3, 5, 7$). The chart plots observed daily \pmtwo{}, point forecasts, shaded 80\% and 95\% split-conformal bands, and the 12.2~\ug{} high-pollution cutoff alongside live per-slice MAE, RMSE, skill, empirical coverage, and high-day count cards.
+\end{itemize}
+
+\section{Ethics, bias, and limitations}
+
+\begin{itemize}
+\item \textbf{Who is missing from the data.} Regulatory monitoring concentrates heavily in Kansas City and St.\ Louis (14 of 25 historical sites). Exactly 4,865,949 residents (53.5\%) live more than 20~km from any active 2025 in-state monitor, and 3,108,062 (34.2\%: 2,261,120 in Missouri and 846,942 in Kansas) live more than 50~km away. Rural agricultural areas, the Missouri Ozarks, northern Missouri, western Kansas, and even mid-sized cities such as Columbia, Joplin, Jefferson City, Cape Girardeau, and Manhattan have no regulatory \pmtwo{} monitor in the 2025 network.
+\item \textbf{Urban versus rural inequity.} Because pooled models train mostly on urban monitors and residents in unmonitored counties have no local baseline, rural and small-city communities receive neither direct regulatory measurement nor site-calibrated forecasts, even during spring agricultural burning in the Flint Hills or regional wildfire smoke.
+\item \textbf{Not personal health advice.} Forecasts here are 24-hour averages produced strictly for educational data-science evaluation. They cannot replace real-time EPA AirNow alerts, hourly local advisories, or clinical guidance for asthma, cardiovascular disease, or outdoor-work decisions.
+\item \textbf{Smoke-day misses and L1 underestimation.} Without numerical weather predictions, wind trajectories, or satellite fire/smoke products, every model fails to anticipate sudden smoke and dust plumes (such as March 14 and August 1, 2025 at Troost). L1 GBDT flags only 21.5\% of $\geq 12.2$~\ug{} days, so relying on point forecasts alone would give false reassurance on acute smoke days.
+\item \textbf{Possible misuse and unsupported conclusions.} Three misuses should be avoided: (1) treating large distance from a monitor as evidence of clean air; (2) extrapolating a distant urban monitor's forecast to an unmonitored county as if it were locally verified; and (3) treating our inferred event causes (Flint Hills, fireworks, wildfire smoke) as proven chemical source apportionment.
+\item \textbf{Scope boundaries and remaining technical caveats.} Per project scope, leave-one-monitor-out spatial interpolation (IDW) and optional NOAA weather integration were excluded and remain clear avenues for future work. Straight-line Haversine distance ignores terrain and prevailing winds, Census counts reflect 2020 rather than 2025, and on 792 monitor-days a T640 site appeared under two instrument codes differing by up to 2.7~\ug{} (averaged cleanly, though \texttt{n\_instruments} counts both codes).
+\end{itemize}
+
+\section{Reproducibility}
+
+Every table, figure, and deliverable regenerates from raw data using local Python 3.12 with fixed seed \texttt{RANDOM\_STATE = 42}:
+{\small
+\begin{verbatim}
+python src/download.py         # Cache EPA daily_88101_2018..2025.zip
+python src/clean.py            # Build daily.parquet (55,123 rows)
+python src/forecast.py         # Train, calibrate, evaluate, figures 05-10
+python src/coverage.py         # Cache Census 2020 files, tables, figure 11
+python src/dashboard.py        # Build report/air_quality_dashboard.html
+python tests/test_no_leakage.py
+python tests/test_coverage.py
+\end{verbatim}
+}
+In addition, \path{notebooks/presentation.ipynb} reproduces the complete pipeline from raw files through EDA, causal forecasting, leakage checks, Phase 5A coverage gaps, and final self-checks in a single standalone notebook with zero imports from \texttt{src/} or \texttt{tests/}, matching \path{report/tables/metrics_overall.csv} and \path{report/tables/coverage_by_state.csv} to machine precision ($\le 10^{-12}$).
+
+\end{document}

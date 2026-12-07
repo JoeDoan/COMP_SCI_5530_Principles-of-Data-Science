@@ -1,0 +1,202 @@
+date,max_pm25,max_site,max_state,n_sites,states,sites,likely_cause
+2024-04-05,120.1,PECK,Kansas,3,Kansas,WICHITA HD; PECK; CEDAR BLUFF,likely Flint Hills prescribed burning
+2024-03-21,79.9,CHANUTE,Kansas,1,Kansas,CHANUTE,likely Flint Hills prescribed burning
+2023-06-28,77.94999999999999,Blair Street,Missouri,6,Missouri,Arnold West; Ladue; South Broadway; Blair Street; Branch Street; Forest Park,likely Canadian wildfire smoke
+2025-03-14,77.9,CHANUTE,Kansas,13,"Kansas, Missouri","HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; JFK; St. Joseph Pump Station; El Dorado Springs; Liberty; Hillcrest High School; Troost; 1076 E 103rd St. Kansas City, MO 64131; Branch Street",likely Flint Hills prescribed burning
+2021-07-04,74.0,Arnold West,Missouri,9,"Kansas, Missouri","KNI; JFK; St. Joseph Pump Station; Troost; Blue Ridge, I-70; Arnold West; Blair Street; Branch Street; Forest Park",likely July 4 fireworks
+2023-09-06,73.9,KNI,Kansas,11,"Kansas, Missouri",HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; CEDAR BLUFF; JFK; St. Joseph Pump Station; Richard Gebaur-South; Liberty; Troost,likely Canadian wildfire smoke
+2020-04-08,70.9,KNI,Kansas,7,"Kansas, Missouri",HERITAGE PARK; CHANUTE; KNI; JFK; St. Joseph Pump Station; Liberty; Troost,likely Flint Hills prescribed burning
+2023-09-07,70.0,KNI,Kansas,12,"Kansas, Missouri",HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; CEDAR BLUFF; JFK; St. Joseph Pump Station; Richard Gebaur-South; El Dorado Springs; Hillcrest High School; Troost,likely Canadian wildfire smoke
+2025-03-15,68.05,Branch Street,Missouri,6,Missouri,Hillcrest High School; Ladue; South Broadway; Blair Street; Branch Street; Forest Park,unattributed
+2019-04-01,67.4,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2025-08-01,63.8,HERITAGE PARK,Kansas,18,"Kansas, Missouri","HERITAGE PARK; CHANUTE; KNI; PECK; CEDAR BLUFF; JFK; St. Joseph Pump Station; Richard Gebaur-South; El Dorado Springs; Liberty; Hillcrest High School; Troost; 1076 E 103rd St. Kansas City, MO 64131; Arnold West; Ladue; Blair Street; Branch Street; Forest Park",unattributed
+2020-07-05,62.5,Forest Park,Missouri,13,"Kansas, Missouri","HERITAGE PARK; KNI; JFK; Richard Gebaur-South; Liberty; Troost; Blue Ridge, I-70; Arnold West; Ladue; South Broadway; Blair Street; Branch Street; Forest Park",likely July 4 fireworks
+2020-07-04,61.0,"Blue Ridge, I-70",Missouri,11,"Kansas, Missouri","WICHITA HD; KNI; JFK; St. Joseph Pump Station; Liberty; Troost; Blue Ridge, I-70; Arnold West; Ladue; South Broadway; Forest Park",likely July 4 fireworks
+2021-08-01,54.6,KNI,Kansas,15,"Kansas, Missouri","HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; CEDAR BLUFF; St. Joseph Pump Station; Richard Gebaur-South; Liberty; Troost; Blue Ridge, I-70; Arnold West; South Broadway; Blair Street; Branch Street",unattributed
+2021-08-02,52.3,CHANUTE,Kansas,15,"Kansas, Missouri","HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; CEDAR BLUFF; JFK; St. Joseph Pump Station; Richard Gebaur-South; El Dorado Springs; Liberty; Hillcrest High School; Troost; Blue Ridge, I-70; Branch Street",unattributed
+2020-04-07,50.0,KNI,Kansas,2,Kansas,KNI; JFK,likely Flint Hills prescribed burning
+2021-08-03,46.1,WICHITA HD,Kansas,5,Kansas,CHANUTE; WICHITA HD; KNI; PECK; CEDAR BLUFF,unattributed
+2024-05-14,45.1,KNI,Kansas,5,Kansas,HERITAGE PARK; CHANUTE; KNI; PECK; JFK,unattributed
+2025-04-16,44.7,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2019-07-05,43.8,Forest Park,Missouri,4,Missouri,Ladue; Blair Street; Branch Street; Forest Park,likely July 4 fireworks
+2021-08-08,43.0,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2021-12-15,42.4,KNI,Kansas,6,"Kansas, Missouri",WICHITA HD; KNI; PECK; JFK; Liberty; Troost,unattributed
+2018-07-04,41.8,Arnold West,Missouri,4,"Kansas, Missouri",KNI; JFK; Arnold West; Forest Park,likely July 4 fireworks
+2020-06-27,41.6,Hillcrest High School,Missouri,4,"Kansas, Missouri",CHANUTE; PECK; El Dorado Springs; Hillcrest High School,unattributed
+2025-08-02,41.6,CEDAR BLUFF,Kansas,13,"Kansas, Missouri","Dodge City Community College; HERITAGE PARK; CHANUTE; KNI; PECK; CEDAR BLUFF; JFK; St. Joseph Pump Station; Richard Gebaur-South; Liberty; Hillcrest High School; Troost; 1076 E 103rd St. Kansas City, MO 64131",unattributed
+2023-09-08,41.3,CEDAR BLUFF,Kansas,7,Kansas,HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; CEDAR BLUFF; JFK,likely Canadian wildfire smoke
+2020-06-28,41.1,PECK,Kansas,18,"Kansas, Missouri","HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; JFK; St. Joseph Pump Station; Richard Gebaur-South; El Dorado Springs; Liberty; Hillcrest High School; Troost; Blue Ridge, I-70; Ladue; South Broadway; Blair Street; Branch Street; Forest Park",unattributed
+2020-04-04,40.5,WICHITA HD,Kansas,2,Kansas,WICHITA HD; PECK,likely Flint Hills prescribed burning
+2018-07-11,39.9,JFK,Kansas,1,Kansas,JFK,unattributed
+2024-03-28,39.6,CHANUTE,Kansas,2,Kansas,CHANUTE; JFK,likely Flint Hills prescribed burning
+2024-02-21,39.1,JFK,Kansas,2,"Kansas, Missouri",JFK; Branch Street,unattributed
+2025-03-26,39.0,PECK,Kansas,2,Kansas,WICHITA HD; PECK,likely Flint Hills prescribed burning
+2023-06-27,38.75,Branch Street,Missouri,4,Missouri,Ladue; Blair Street; Branch Street; Forest Park,likely Canadian wildfire smoke
+2021-03-09,38.3,HERITAGE PARK,Kansas,5,"Kansas, Missouri","HERITAGE PARK; JFK; Richard Gebaur-South; Troost; Blue Ridge, I-70",likely Flint Hills prescribed burning
+2024-04-09,38.2,PECK,Kansas,1,Kansas,PECK,likely Flint Hills prescribed burning
+2024-02-24,37.9,Richard Gebaur-South,Missouri,1,Missouri,Richard Gebaur-South,unattributed
+2021-07-23,37.9,Forest Park,Missouri,6,"Kansas, Missouri",JFK; Arnold West; South Broadway; Blair Street; Branch Street; Forest Park,unattributed
+2020-03-27,37.9,PECK,Kansas,2,Kansas,WICHITA HD; PECK,likely Flint Hills prescribed burning
+2024-04-06,36.9,PECK,Kansas,2,Kansas,WICHITA HD; PECK,likely Flint Hills prescribed burning
+2024-07-25,36.4,16th & Arcade Ave.,Kansas,2,Kansas,16th & Arcade Ave.; CEDAR BLUFF,unattributed
+2022-05-10,36.1,St. Joseph Pump Station,Missouri,4,"Kansas, Missouri",KNI; PECK; JFK; St. Joseph Pump Station,unattributed
+2022-06-15,36.05,Branch Street,Missouri,14,"Kansas, Missouri","HERITAGE PARK; KNI; JFK; St. Joseph Pump Station; Richard Gebaur-South; Liberty; Troost; Blue Ridge, I-70; Arnold West; Ladue; South Broadway; Blair Street; Branch Street; Forest Park",unattributed
+2019-07-04,35.8,Forest Park,Missouri,2,Missouri,St. Joseph Pump Station; Forest Park,likely July 4 fireworks
+2018-07-05,35.2,JFK,Kansas,1,Kansas,JFK,likely July 4 fireworks
+2018-07-12,35.1,JFK,Kansas,1,Kansas,JFK,unattributed
+2019-04-03,34.9,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,likely Flint Hills prescribed burning
+2018-05-27,34.8,JFK,Kansas,1,Kansas,JFK,unattributed
+2023-03-20,34.7,Hillcrest High School,Missouri,1,Missouri,Hillcrest High School,unattributed
+2023-06-06,34.55,Branch Street,Missouri,6,"Kansas, Missouri",HERITAGE PARK; JFK; Troost; Blair Street; Branch Street; Forest Park,likely Canadian wildfire smoke
+2021-03-04,34.3,JFK,Kansas,1,Kansas,JFK,likely Flint Hills prescribed burning
+2018-07-14,34.2,JFK,Kansas,1,Kansas,JFK,unattributed
+2022-06-17,34.0,PECK,Kansas,5,"Kansas, Missouri",CHANUTE; WICHITA HD; PECK; El Dorado Springs; Hillcrest High School,unattributed
+2025-07-04,33.9,Arnold West,Missouri,3,Missouri,Troost; Arnold West; Blair Street,likely July 4 fireworks
+2020-10-09,33.849999999999994,Branch Street,Missouri,2,Missouri,Blair Street; Branch Street,unattributed
+2018-04-17,33.8,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,likely Flint Hills prescribed burning
+2020-03-11,33.766666666666666,Blair Street,Missouri,4,Missouri,Ladue; Blair Street; Branch Street; Forest Park,unattributed
+2024-01-18,33.7,JFK,Kansas,1,Kansas,JFK,unattributed
+2022-04-19,33.6,PECK,Kansas,1,Kansas,PECK,likely Flint Hills prescribed burning
+2025-06-04,33.4,KNI,Kansas,5,"Kansas, Missouri",HERITAGE PARK; KNI; PECK; JFK; Troost,unattributed
+2019-04-02,33.0,WICHITA HD,Kansas,2,Kansas,WICHITA HD; KNI,likely Flint Hills prescribed burning
+2018-04-10,32.9,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2023-09-17,32.8,JFK,Kansas,5,"Kansas, Missouri",HERITAGE PARK; CHANUTE; KNI; JFK; Troost,likely Canadian wildfire smoke
+2021-02-20,32.7,JFK,Kansas,1,Kansas,JFK,unattributed
+2023-07-16,32.4,Blair Street,Missouri,6,Missouri,Arnold West; Ladue; South Broadway; Blair Street; Branch Street; Forest Park,unattributed
+2021-01-02,32.4,JFK,Kansas,6,"Kansas, Missouri","HERITAGE PARK; KNI; JFK; St. Joseph Pump Station; Troost; Blue Ridge, I-70",unattributed
+2023-04-04,32.3,CHANUTE,Kansas,1,Kansas,CHANUTE,likely Flint Hills prescribed burning
+2023-01-24,32.2,KNI,Kansas,5,"Kansas, Missouri","KNI; JFK; St. Joseph Pump Station; Troost; Blue Ridge, I-70",unattributed
+2019-07-27,32.1,JFK,Kansas,1,Kansas,JFK,unattributed
+2022-06-14,32.0,El Dorado Springs,Missouri,18,"Kansas, Missouri","HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; JFK; St. Joseph Pump Station; Richard Gebaur-South; El Dorado Springs; Liberty; Hillcrest High School; Troost; Blue Ridge, I-70; Arnold West; South Broadway; Blair Street; Branch Street; Forest Park",unattributed
+2018-07-15,31.5,JFK,Kansas,1,Kansas,JFK,unattributed
+2019-04-22,31.2,JFK,Kansas,1,Kansas,JFK,likely Flint Hills prescribed burning
+2018-07-16,31.2,JFK,Kansas,1,Kansas,JFK,unattributed
+2020-09-17,31.1,CEDAR BLUFF,Kansas,2,Kansas,PECK; CEDAR BLUFF,unattributed
+2019-01-03,31.1,JFK,Kansas,1,Kansas,JFK,unattributed
+2018-08-02,30.9,HERITAGE PARK,Kansas,1,Kansas,HERITAGE PARK,unattributed
+2021-08-04,30.6,PECK,Kansas,4,Kansas,CHANUTE; WICHITA HD; PECK; CEDAR BLUFF,unattributed
+2018-07-17,30.6,JFK,Kansas,1,Kansas,JFK,unattributed
+2020-09-20,30.5,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2018-04-11,30.5,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2021-04-01,30.2,PECK,Kansas,2,Kansas,WICHITA HD; PECK,likely Flint Hills prescribed burning
+2019-09-06,30.2,JFK,Kansas,1,Kansas,JFK,unattributed
+2021-09-12,30.1,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2021-03-06,30.1,JFK,Kansas,1,Kansas,JFK,likely Flint Hills prescribed burning
+2023-06-07,30.1,Branch Street,Missouri,3,Missouri,Blair Street; Branch Street; Forest Park,likely Canadian wildfire smoke
+2024-07-24,30.0,16th & Arcade Ave.,Kansas,2,Kansas,16th & Arcade Ave.; CEDAR BLUFF,unattributed
+2021-08-09,30.0,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2025-06-11,30.0,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2025-06-07,29.7,Branch Street,Missouri,3,Missouri,Blair Street; Branch Street; Forest Park,unattributed
+2021-02-19,29.5,JFK,Kansas,1,Kansas,JFK,unattributed
+2021-07-21,29.4,PECK,Kansas,2,Kansas,WICHITA HD; PECK,unattributed
+2023-04-02,29.4,CHANUTE,Kansas,1,Kansas,CHANUTE,likely Flint Hills prescribed burning
+2020-03-31,29.3,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2021-07-22,29.25,Branch Street,Missouri,13,"Kansas, Missouri",HERITAGE PARK; CHANUTE; WICHITA HD; KNI; PECK; JFK; El Dorado Springs; Hillcrest High School; Arnold West; South Broadway; Blair Street; Branch Street; Forest Park,unattributed
+2021-04-03,29.1,KNI,Kansas,4,"Kansas, Missouri",HERITAGE PARK; KNI; JFK; Troost,likely Flint Hills prescribed burning
+2023-05-19,29.0,CEDAR BLUFF,Kansas,2,"Kansas, Missouri",CEDAR BLUFF; Blair Street,unattributed
+2023-11-18,29.0,JFK,Kansas,1,Kansas,JFK,unattributed
+2025-03-04,29.0,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2020-12-10,28.9,JFK,Kansas,4,"Kansas, Missouri",JFK; South Broadway; Blair Street; Branch Street,unattributed
+2024-02-26,28.75,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2024-02-07,28.7,South Broadway,Missouri,1,Missouri,South Broadway,unattributed
+2020-02-02,28.6,JFK,Kansas,1,Kansas,JFK,unattributed
+2018-12-10,28.6,South Broadway,Missouri,2,"Kansas, Missouri",JFK; South Broadway,unattributed
+2021-04-02,28.5,WICHITA HD,Kansas,2,Kansas,WICHITA HD; PECK,likely Flint Hills prescribed burning
+2021-11-10,28.4,Forest Park,Missouri,1,Missouri,Forest Park,unattributed
+2021-12-16,28.3,PECK,Kansas,1,Kansas,PECK,unattributed
+2021-07-03,28.3,Arnold West,Missouri,1,Missouri,Arnold West,unattributed
+2018-06-30,28.2,JFK,Kansas,1,Kansas,JFK,unattributed
+2024-10-09,28.2,16th & Arcade Ave.,Kansas,1,Kansas,16th & Arcade Ave.,unattributed
+2024-03-31,28.0,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,likely Flint Hills prescribed burning
+2021-08-05,27.9,CHANUTE,Kansas,4,Kansas,CHANUTE; WICHITA HD; KNI; PECK,unattributed
+2021-03-03,27.9,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2023-09-18,27.8,JFK,Kansas,5,"Kansas, Missouri",HERITAGE PARK; KNI; JFK; Hillcrest High School; Troost,likely Canadian wildfire smoke
+2019-12-23,27.7,Blair Street,Missouri,4,Missouri,Ladue; Blair Street; Branch Street; Forest Park,unattributed
+2018-08-11,27.7,CEDAR BLUFF,Kansas,2,Kansas,HERITAGE PARK; CEDAR BLUFF,unattributed
+2022-06-18,27.7,CHANUTE,Kansas,3,Kansas,CHANUTE; KNI; PECK,unattributed
+2018-11-30,27.666666666666668,Blair Street,Missouri,2,Missouri,Ladue; Blair Street,unattributed
+2025-06-12,27.450000000000003,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2024-01-28,27.4,JFK,Kansas,1,Kansas,JFK,unattributed
+2025-04-08,27.4,CEDAR BLUFF,Kansas,2,Kansas,PECK; CEDAR BLUFF,likely Flint Hills prescribed burning
+2023-06-10,27.3,Branch Street,Missouri,2,Missouri,Blair Street; Branch Street,likely Canadian wildfire smoke
+2022-03-04,27.3,CHANUTE,Kansas,2,Kansas,HERITAGE PARK; CHANUTE,likely Flint Hills prescribed burning
+2023-01-07,27.3,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2024-07-26,27.3,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2024-07-23,27.3,16th & Arcade Ave.,Kansas,1,Kansas,16th & Arcade Ave.,unattributed
+2024-04-10,27.3,PECK,Kansas,2,Kansas,WICHITA HD; PECK,likely Flint Hills prescribed burning
+2023-06-09,27.15,Branch Street,Missouri,2,Missouri,Blair Street; Branch Street,likely Canadian wildfire smoke
+2025-04-12,27.0,HERITAGE PARK,Kansas,1,Kansas,HERITAGE PARK,likely Flint Hills prescribed burning
+2020-03-30,27.0,CHANUTE,Kansas,1,Kansas,CHANUTE,likely Flint Hills prescribed burning
+2023-08-21,27.0,Arnold West,Missouri,4,Missouri,Arnold West; Blair Street; Branch Street; Forest Park,unattributed
+2023-11-04,26.9,JFK,Kansas,1,Kansas,JFK,unattributed
+2020-02-01,26.9,JFK,Kansas,1,Kansas,JFK,unattributed
+2024-10-20,26.9,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2018-08-17,26.9,HERITAGE PARK,Kansas,1,Kansas,HERITAGE PARK,unattributed
+2025-09-04,26.9,KNI,Kansas,4,Kansas,HERITAGE PARK; KNI; 16th & Arcade Ave.; JFK,unattributed
+2025-04-09,26.7,CHANUTE,Kansas,1,Kansas,CHANUTE,likely Flint Hills prescribed burning
+2019-12-22,26.6,Ladue,Missouri,1,Missouri,Ladue,unattributed
+2018-03-28,26.599999999999998,Blair Street,Missouri,2,Missouri,Ladue; Blair Street,unattributed
+2018-02-05,26.5,Richard Gebaur-South,Missouri,1,Missouri,Richard Gebaur-South,unattributed
+2023-08-24,26.5,Liberty,Missouri,1,Missouri,Liberty,unattributed
+2022-03-16,26.3,El Dorado Springs,Missouri,1,Missouri,El Dorado Springs,unattributed
+2024-10-21,26.3,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2022-01-14,26.2,Blair Street,Missouri,2,Missouri,Blair Street; Forest Park,unattributed
+2020-04-05,26.2,PECK,Kansas,1,Kansas,PECK,likely Flint Hills prescribed burning
+2024-03-30,26.1,WICHITA HD,Kansas,3,Kansas,WICHITA HD; PECK; JFK,likely Flint Hills prescribed burning
+2024-06-16,26.049999999999997,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2019-02-21,26.0,KNI,Kansas,2,"Kansas, Missouri",KNI; Troost,unattributed
+2023-03-15,25.9,CHANUTE,Kansas,2,"Kansas, Missouri",CHANUTE; Hillcrest High School,likely Flint Hills prescribed burning
+2023-10-04,25.85,Branch Street,Missouri,3,Missouri,Blair Street; Branch Street; Forest Park,unattributed
+2022-10-11,25.8,Branch Street,Missouri,2,Missouri,Branch Street; Forest Park,unattributed
+2025-10-15,25.799999999999997,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2025-07-05,25.7,Arnold West,Missouri,1,Missouri,Arnold West,likely July 4 fireworks
+2020-12-05,25.7,Ladue,Missouri,1,Missouri,Ladue,unattributed
+2022-03-05,25.7,HERITAGE PARK,Kansas,1,Kansas,HERITAGE PARK,likely Flint Hills prescribed burning
+2021-07-28,25.7,Forest Park,Missouri,3,Missouri,Blair Street; Branch Street; Forest Park,unattributed
+2021-07-26,25.5,JFK,Kansas,1,Kansas,JFK,unattributed
+2022-02-15,25.5,Hillcrest High School,Missouri,1,Missouri,Hillcrest High School,unattributed
+2018-08-22,25.4,KNI,Kansas,1,Kansas,KNI,unattributed
+2020-09-19,25.3,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2024-02-20,25.25,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2019-12-08,25.1,JFK,Kansas,1,Kansas,JFK,unattributed
+2021-07-05,25.1,Ladue,Missouri,2,Missouri,Arnold West; Ladue,likely July 4 fireworks
+2018-08-18,24.9,HERITAGE PARK,Kansas,1,Kansas,HERITAGE PARK,unattributed
+2020-03-08,24.9,Hillcrest High School,Missouri,1,Missouri,Hillcrest High School,unattributed
+2021-07-31,24.9,CEDAR BLUFF,Kansas,1,Kansas,CEDAR BLUFF,unattributed
+2018-03-15,24.85,Blair Street,Missouri,1,Missouri,Blair Street,unattributed
+2021-01-06,24.8,Blair Street,Missouri,1,Missouri,Blair Street,unattributed
+2022-05-09,24.7,CHANUTE,Kansas,2,"Kansas, Missouri",CHANUTE; St. Joseph Pump Station,unattributed
+2020-07-01,24.7,PECK,Kansas,1,Kansas,PECK,unattributed
+2023-08-30,24.7,WICHITA HD,Kansas,3,Kansas,WICHITA HD; PECK; CEDAR BLUFF,unattributed
+2025-03-13,24.5,Branch Street,Missouri,2,Missouri,Hillcrest High School; Branch Street,unattributed
+2018-03-09,24.5,KNI,Kansas,1,Kansas,KNI,likely Flint Hills prescribed burning
+2024-03-22,24.5,JFK,Kansas,1,Kansas,JFK,likely Flint Hills prescribed burning
+2024-05-21,24.4,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2018-08-21,24.4,KNI,Kansas,1,Kansas,KNI,unattributed
+2025-11-19,24.4,Troost,Missouri,2,"Kansas, Missouri",JFK; Troost,unattributed
+2025-11-13,24.35,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2018-08-26,24.3,Branch Street,Missouri,2,Missouri,South Broadway; Branch Street,unattributed
+2019-04-08,24.3,CHANUTE,Kansas,1,Kansas,CHANUTE,likely Flint Hills prescribed burning
+2021-12-23,24.3,PECK,Kansas,1,Kansas,PECK,unattributed
+2023-06-08,24.25,Branch Street,Missouri,1,Missouri,Branch Street,likely Canadian wildfire smoke
+2022-05-12,24.2,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2025-04-07,24.2,WICHITA HD,Kansas,1,Kansas,WICHITA HD,likely Flint Hills prescribed burning
+2019-02-22,24.0,KNI,Kansas,1,Kansas,KNI,unattributed
+2019-03-02,24.0,Blair Street,Missouri,1,Missouri,Blair Street,unattributed
+2023-08-25,24.0,Liberty,Missouri,1,Missouri,Liberty,unattributed
+2021-11-09,24.0,Forest Park,Missouri,1,Missouri,Forest Park,unattributed
+2024-02-02,24.0,South Broadway,Missouri,1,Missouri,South Broadway,unattributed
+2023-07-04,24.0,Troost,Missouri,1,Missouri,Troost,likely July 4 fireworks
+2025-11-20,24.0,JFK,Kansas,2,"Kansas, Missouri",JFK; Troost,unattributed
+2020-12-08,23.96666666666667,Blair Street,Missouri,1,Missouri,Blair Street,unattributed
+2023-06-16,23.950000000000003,Blair Street,Missouri,2,Missouri,Blair Street; Branch Street,likely Canadian wildfire smoke
+2023-05-08,23.9,CHANUTE,Kansas,1,Kansas,CHANUTE,unattributed
+2024-08-20,23.8,KNI,Kansas,2,Kansas,CHANUTE; KNI,unattributed
+2022-05-11,23.8,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2022-12-07,23.8,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2019-04-09,23.7,CHANUTE,Kansas,1,Kansas,CHANUTE,likely Flint Hills prescribed burning
+2019-01-02,23.7,JFK,Kansas,1,Kansas,JFK,unattributed
+2020-12-29,23.7,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
+2025-10-02,23.7,CHANUTE,Kansas,1,Kansas,CHANUTE,unattributed
+2019-11-16,23.6,South Broadway,Missouri,1,Missouri,South Broadway,unattributed
+2024-10-22,23.6,Branch Street,Missouri,1,Missouri,Branch Street,unattributed
