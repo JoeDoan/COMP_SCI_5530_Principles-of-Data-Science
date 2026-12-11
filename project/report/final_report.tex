@@ -15,7 +15,7 @@
 
 \title{Forecasting Air Quality and Monitor Coverage in Missouri and Kansas\\[4pt]
 \large Final Report, CS 5530 Principles of Data Science, Project 14}
-\author{}
+\author{Joe Doan \and Kai Son}
 \date{December 2026}
 
 \begin{document}
@@ -427,5 +427,11 @@ python tests/test_coverage.py
 \end{verbatim}
 }
 In addition, \path{notebooks/presentation.ipynb} reproduces the complete pipeline from raw files through EDA, causal forecasting, leakage checks, Phase 5A coverage gaps, and final self-checks in a single standalone notebook with zero imports from \texttt{src/} or \texttt{tests/}, matching \path{report/tables/metrics_overall.csv} and \path{report/tables/coverage_by_state.csv} to machine precision ($\le 10^{-12}$).
+Companion deliverables include the one-page summary poster (\path{report/project_poster.pdf}), the offline interactive dashboard (\path{report/air_quality_dashboard.html}), and the recorded demonstration video linked in \path{video_link.txt}.
+
+\section{Generative AI disclosure}
+
+Generative AI coding and writing assistants were used during this project for code scaffolding, refactoring, debugging browser rendering issues in the offline Plotly dashboard, LaTeX and poster layout formatting, and text-to-speech narration for the demonstration walkthrough.
+All raw EPA AirData and U.S.\ Census files were fetched directly from public federal sources, all models and automated leakage/coverage tests (\texttt{pytest}) were executed locally in Python, and every metric, figure, and limitation reported in this paper was independently verified against the generated tables and runtime outputs by the authors.
 
 \end{document}

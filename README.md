@@ -42,13 +42,15 @@ This repository contains coursework and assignments for COMP-SCI 5530.
 │   │   └── V5_Math_vs_reading_with_trend_lines_by_test_prep.png
 │   └── reports/
 │       └── report.md                           # Stage 3: Visual report with interpretations
-├── project/                                    # Final Project (Project 14)
-│   ├── README.md                               # Project documentation & full Data Dictionary
+├── project/                                    # Final Project (Project 14 — Joe Doan & Kai Son)
+│   ├── README.md                               # Project documentation, video link, Data Dictionary & AI disclosure
+│   ├── video_link.txt                          # Public demo video URL (Panopto)
 │   ├── requirements.txt                        # Python package requirements
+│   ├── data/README.md                          # EPA AirData & U.S. Census data provenance and regeneration commands
 │   ├── src/                                    # Reproducible download, clean, feature, forecast, coverage, dashboard pipeline
 │   ├── tests/                                  # Automated leakage and spatial coverage verification tests
 │   ├── notebooks/                              # EDA, forecasting walkthrough, and standalone presentation notebook
-│   └── report/                                 # Final & progress reports (TeX/PDF), figures, metric tables, offline HTML dashboard
+│   └── report/                                 # Project poster (PDF), final report (TeX/PDF), figures, tables, offline HTML dashboard
 └── Frailty_study/                              # Assignment 1 - Part 1
     ├── data_raw/
     │   └── Frailty_Study.csv                   # Stage 1: Raw participant data
@@ -103,8 +105,13 @@ All figures exported at 300 DPI. Interpretations available in [report.md](Data_v
 
 ## Final Project — Project 14 (`project/`)
 
-**Forecasting Air Quality and Monitor Coverage in Missouri and Kansas (2018–2025):**
+**Forecasting Air Quality and Monitor Coverage in Missouri and Kansas (2018–2025)** — *Joe Doan & Kai Son*
+
+- **Demo Video (Panopto):** https://umsystem.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=cb7d38a9-b571-4762-bae9-b51d0118bd40 ([`project/video_link.txt`](project/video_link.txt))
+- **Project Poster (1-Page PDF):** [`project/report/project_poster.pdf`](project/report/project_poster.pdf)
+- **Final Report (PDF):** [`project/report/final_report.pdf`](project/report/final_report.pdf)
+- **Offline Interactive Dashboard:** [`project/report/air_quality_dashboard.html`](project/report/air_quality_dashboard.html)
 - **Data Cleaning (`src/clean.py`):** Reduces 169,394 raw EPA AirData PM2.5 (`88101`) rows to 55,123 unique monitor-days across 25 monitors (22 active in 2025).
 - **Causal Forecasting (`src/features.py`, `src/models.py`, `src/forecast.py`):** Evaluates Persistence, Seasonal, RidgeCV, Random Forest, and L1-loss GBDT across 1–7 day horizons with split-conformal 80% and 95% intervals (`GBDT` achieves 2.455 µg/m³ MAE, +14.3% skill vs persistence on held-out 2025).
 - **Spatial Coverage Gaps & Offline Explorer (`src/coverage.py`, `src/dashboard.py`):** Links 2,483 2020 U.S. Census tract centers of population (9.09M residents) to active monitors (`53.5%` > 20 km, `34.2%` > 50 km) and bundles an offline Plotly HTML explorer (`project/report/air_quality_dashboard.html`).
-- **Full Documentation & Report:** See [project/README.md](project/README.md), [project/notebooks/presentation.ipynb](project/notebooks/presentation.ipynb), and [project/report/final_report.pdf](project/report/final_report.pdf).
+- **Full Documentation & Notebook:** See [project/README.md](project/README.md) and [project/notebooks/presentation.ipynb](project/notebooks/presentation.ipynb).

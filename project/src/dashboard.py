@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -6,6 +7,9 @@ import pandas as pd
 from plotly.offline import get_plotlyjs
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from src.coverage import STATE_NAMES, load_state_rings
 PROCESSED = ROOT / "data" / "processed"
 TABLES = ROOT / "report" / "tables"
 OUTPUT_HTML = ROOT / "report" / "air_quality_dashboard.html"
@@ -200,6 +204,10 @@ def build_payload() -> dict:
         "horizons": HORIZONS,
         "dates": [d.strftime("%Y-%m-%d") for d in dates],
         "monitors": monitors,
+        "state_borders": [
+            {"lon": ring[:, 0].round(4).tolist(), "lat": ring[:, 1].round(4).tolist()}
+            for ring in load_state_rings(set(STATE_NAMES))
+        ],
         "tracts_by_band": tracts_by_band,
         "obs": obs_by_site,
         "q": q_by_mh,
@@ -594,7 +602,7 @@ def render_html(payload: dict, plotly_js: str) -> str:
         return (
           `<b>${{m.site_name}}</b> (${{m.site_id}})<br>` +
           `${{m.state}} · ${{m.cbsa}}<br>` +
-          `2025 GBDT h=1 MAE: ${{m.gbdt_mae.toFixed(2)}} &micro;g/m&sup3;<br>` +
+          `2025 GBDT h=1 MAE: ${{m.gbdt_mae.toFixed(2)}} µg/m³<br>` +
           `Skill vs persistence: ${{sign}}${{m.gbdt_skill.toFixed(1)}}%<br>` +
           `95% interval coverage: ${{m.gbdt_cov95.toFixed(1)}}%`
         );
@@ -602,31 +610,44 @@ def render_html(payload: dict, plotly_js: str) -> str:
 
       function initMap() {{
         const traces = [];
+        for (const ring of DATA.state_borders) {{
+          traces.push({{
+            type: "scatter",
+            mode: "lines",
+            x: ring.lon,
+            y: ring.lat,
+            fill: "toself",
+            fillcolor: "#f8fafc",
+            line: {{ color: "#64748b", width: 1.4 }},
+            hoverinfo: "skip",
+            showlegend: false,
+          }});
+        }}
         for (const band of DATA.tracts_by_band) {{
           traces.push({{
-            type: "scattergeo",
+            type: "scatter",
             mode: "markers",
             name: band.band,
-            lat: band.lat,
-            lon: band.lon,
+            x: band.lon,
+            y: band.lat,
             text: band.text,
             hovertemplate: "%{{text}}<extra></extra>",
             visible: state.showTracts ? true : false,
             marker: {{
               size: band.size,
               color: band.color,
-              opacity: 0.72,
+              opacity: 0.78,
               line: {{ width: 0 }},
             }},
           }});
         }}
 
         traces.push({{
-          type: "scattergeo",
+          type: "scatter",
           mode: "markers",
           name: "Active 2025 monitors (22)",
-          lat: DATA.monitors.map((m) => m.lat),
-          lon: DATA.monitors.map((m) => m.lon),
+          x: DATA.monitors.map((m) => m.lon),
+          y: DATA.monitors.map((m) => m.lat),
           customdata: DATA.monitors.map((m) => m.site_id),
           text: DATA.monitors.map(buildMonitorTooltip),
           hovertemplate: "%{{text}}<extra></extra>",
@@ -640,25 +661,27 @@ def render_html(payload: dict, plotly_js: str) -> str:
 
         const sel = monitorById[state.siteId];
         traces.push({{
-          type: "scattergeo",
+          type: "scatter",
           mode: "markers",
           name: "Selected monitor",
-          lat: [sel.lat],
-          lon: [sel.lon],
+          x: [sel.lon],
+          y: [sel.lat],
           customdata: [sel.site_id],
           text: [buildMonitorTooltip(sel)],
           hovertemplate: "%{{text}}<extra></extra>",
           marker: {{
-            size: 16,
+            size: 17,
             symbol: "star",
             color: "#facc15",
-            line: {{ color: "#111827", width: 2 }},
+            line: {{ color: "#111827", width: 1.8 }},
           }},
         }});
 
         const layout = {{
-          margin: {{ l: 6, r: 6, t: 6, b: 6 }},
+          margin: {{ l: 8, r: 8, t: 8, b: 44 }},
           paper_bgcolor: "#ffffff",
+          plot_bgcolor: "#ffffff",
+          hovermode: "closest",
           legend: {{
             orientation: "h",
             x: 0.0,
@@ -667,42 +690,73 @@ def render_html(payload: dict, plotly_js: str) -> str:
             yanchor: "top",
             font: {{ size: 11 }},
           }},
-          geo: {{
-            scope: "usa",
-            projection: {{ type: "mercator" }},
-            showland: true,
-            landcolor: "#f8fafc",
-            showlakes: true,
-            lakecolor: "#e0f2fe",
-            showsubunits: true,
-            subunitcolor: "#64748b",
-            subunitwidth: 1.2,
-            countrycolor: "#94a3b8",
-            lonaxis: {{ range: [-102.6, -88.7] }},
-            lataxis: {{ range: [35.7, 41.1] }},
-            bgcolor: "#ffffff",
+          xaxis: {{
+            range: [-102.6, -88.6],
+            showgrid: false,
+            zeroline: false,
+            showticklabels: false,
+            fixedrange: true,
           }},
+          yaxis: {{
+            range: [35.5, 41.2],
+            scaleanchor: "x",
+            scaleratio: 1.278,
+            showgrid: false,
+            zeroline: false,
+            showticklabels: false,
+            fixedrange: true,
+          }},
+          annotations: [
+            {{
+              x: -98.4,
+              y: 40.45,
+              text: "KANSAS",
+              showarrow: false,
+              font: {{ size: 11, color: "#64748b" }},
+            }},
+            {{
+              x: -92.4,
+              y: 40.95,
+              text: "MISSOURI",
+              showarrow: false,
+              font: {{ size: 11, color: "#64748b" }},
+            }},
+          ],
         }};
 
         Plotly.newPlot(mapEl, traces, layout, {{ responsive: true, displaylogo: false }});
 
         mapEl.on("plotly_click", (evt) => {{
           if (!evt || !evt.points || !evt.points.length) return;
+          const hit = evt.points.find((p) => p.customdata && monitorById[p.customdata]);
+          if (hit) {{
+            selectSite(hit.customdata);
+            return;
+          }}
           const pt = evt.points[0];
-          if (pt.customdata && monitorById[pt.customdata]) {{
-            selectSite(pt.customdata);
+          if (typeof pt.x === "number" && typeof pt.y === "number") {{
+            let bestId = null;
+            let bestD2 = 0.16 * 0.16;
+            for (const m of DATA.monitors) {{
+              const d2 = (m.lon - pt.x) ** 2 + (m.lat - pt.y) ** 2;
+              if (d2 < bestD2) {{
+                bestD2 = d2;
+                bestId = m.site_id;
+              }}
+            }}
+            if (bestId) selectSite(bestId);
           }}
         }});
       }}
 
       function updateMapSelection() {{
         const sel = monitorById[state.siteId];
-        const selectedTraceIndex = DATA.tracts_by_band.length + 1;
+        const selectedTraceIndex = DATA.state_borders.length + DATA.tracts_by_band.length + 1;
         Plotly.restyle(
           mapEl,
           {{
-            lat: [[sel.lat]],
-            lon: [[sel.lon]],
+            x: [[sel.lon]],
+            y: [[sel.lat]],
             customdata: [[sel.site_id]],
             text: [[buildMonitorTooltip(sel)]],
           }},
@@ -711,7 +765,8 @@ def render_html(payload: dict, plotly_js: str) -> str:
       }}
 
       function updateTractVisibility() {{
-        const indices = DATA.tracts_by_band.map((_, idx) => idx);
+        const offset = DATA.state_borders.length;
+        const indices = DATA.tracts_by_band.map((_, idx) => offset + idx);
         Plotly.restyle(mapEl, {{ visible: state.showTracts }}, indices);
       }}
 
@@ -748,7 +803,7 @@ def render_html(payload: dict, plotly_js: str) -> str:
             x: DATA.dates,
             y: lo95,
             line: {{ width: 0 }},
-            connectgaps: false,
+            connectgaps: true,
             hoverinfo: "skip",
             showlegend: false,
           }},
@@ -761,7 +816,7 @@ def render_html(payload: dict, plotly_js: str) -> str:
             fill: "tonexty",
             fillcolor: hexToRgba(color, 0.13),
             line: {{ width: 0 }},
-            connectgaps: false,
+            connectgaps: true,
             hoverinfo: "skip",
           }},
           {{
@@ -771,7 +826,7 @@ def render_html(payload: dict, plotly_js: str) -> str:
             x: DATA.dates,
             y: lo80,
             line: {{ width: 0 }},
-            connectgaps: false,
+            connectgaps: true,
             hoverinfo: "skip",
             showlegend: false,
           }},
@@ -784,7 +839,7 @@ def render_html(payload: dict, plotly_js: str) -> str:
             fill: "tonexty",
             fillcolor: hexToRgba(color, 0.24),
             line: {{ width: 0 }},
-            connectgaps: false,
+            connectgaps: true,
             hoverinfo: "skip",
           }},
           {{
@@ -795,7 +850,7 @@ def render_html(payload: dict, plotly_js: str) -> str:
             y: obs,
             line: {{ color: "#111827", width: 1.5 }},
             connectgaps: false,
-            hovertemplate: "Observed: %{{y:.2f}} &micro;g/m&sup3;<extra></extra>",
+            hovertemplate: "Observed: %{{y:.2f}} µg/m³<extra></extra>",
           }},
           {{
             type: "scatter",
@@ -805,7 +860,7 @@ def render_html(payload: dict, plotly_js: str) -> str:
             y: yhat,
             line: {{ color: color, width: 1.7 }},
             connectgaps: false,
-            hovertemplate: `${{modelLabel}}: %{{y:.2f}} &micro;g/m&sup3;<extra></extra>`,
+            hovertemplate: `${{modelLabel}}: %{{y:.2f}} µg/m³<extra></extra>`,
           }},
         ];
 

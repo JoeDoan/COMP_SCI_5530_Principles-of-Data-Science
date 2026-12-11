@@ -1,6 +1,14 @@
 # Forecasting Air Quality and Monitor Coverage in Missouri and Kansas
 
-CS 5530 Principles of Data Science, Project 14.
+**Authors:** Joe Doan & Kai Son · COMP-SCI 5530 Principles of Data Science (UMKC), Project 14.
+
+## Final Submission Deliverables
+
+- **Demo Video (Panopto):** https://umsystem.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=cb7d38a9-b571-4762-bae9-b51d0118bd40 (also recorded in [`video_link.txt`](video_link.txt))
+- **Project Poster (1-Page PDF):** [`report/project_poster.pdf`](report/project_poster.pdf)
+- **Final Report (PDF / LaTeX):** [`report/final_report.pdf`](report/final_report.pdf) / [`report/final_report.tex`](report/final_report.tex)
+- **Offline Interactive Dashboard:** [`report/air_quality_dashboard.html`](report/air_quality_dashboard.html) (open directly in any browser, zero server or internet required)
+- **Standalone Presentation Notebook:** [`notebooks/presentation.ipynb`](notebooks/presentation.ipynb)
 
 This project answers two questions for daily fine particulate matter (PM2.5, EPA parameter `88101`) across Missouri and Kansas from 2018 through 2025. First, how accurately can time-ordered models forecast next-day and multi-day PM2.5 at each regulatory monitor without weather inputs? Second, where do residents live far from any active regulatory monitor?
 
@@ -138,8 +146,10 @@ A banner at the top of the page states that the tool is an educational analysis 
 ```text
 project/
 ├── README.md
+├── video_link.txt            # Public demo video URL (Panopto)
 ├── requirements.txt
 ├── data/
+│   ├── README.md             # Federal data provenance & deterministic regeneration commands
 │   ├── raw/                  # Cached EPA 88101 zips (2018-2025), Census 2020 tract/county files, state shapefile
 │   └── processed/            # daily.parquet, forecasts.parquet, tract_coverage.parquet
 ├── src/
@@ -159,6 +169,7 @@ project/
 │   ├── 02_forecasting.ipynb  # Forecasting walkthrough notebook
 │   └── presentation.ipynb    # Complete standalone presentation notebook (Sections 1-12)
 └── report/
+    ├── project_poster.pdf          # One-page landscape project poster
     ├── air_quality_dashboard.html  # Interactive offline map + timeline deliverable
     ├── final_report.tex / .pdf     # Compiled final project report
     ├── progress_report.tex / .pdf  # Historical progress report (October 2026)
@@ -170,5 +181,9 @@ project/
 
 To present and defend the codebase cleanly in a 10 to 15 minute two-member walkthrough using `notebooks/presentation.ipynb` and `report/air_quality_dashboard.html`:
 
-- **Member 1 (Data Cleaning, Causal Forecasting, Evaluation, and Interactive Timeline).** Owns Sections 1 to 3, Sections 5 to 10, and Section 12 of `notebooks/presentation.ipynb` plus the linked timeline side of `report/air_quality_dashboard.html`: problem framing and EPA raw audit, the `169,394 -> 55,123` cleaning funnel and T640/Excluded/POC rules, causal feature engineering and automated leakage tests (`Check 1` to `Check 3`), 2024-validated model design (nearest-monitor climatology fallback, date-blocked CV, L1 GBDT), 2025 test metrics (`GBDT` `+14.3%` skill at `h = 1`, horizon decay, L1 vs L2 POD/FAR trade-off), split-conformal coverage, and regression self-checks.
-- **Member 2 (Exploratory Data Analysis, Spatial Coverage Gaps, and Interactive Map).** Owns Section 4 and Section 11 of `notebooks/presentation.ipynb` plus the map side of `report/air_quality_dashboard.html`: monitor network distribution, missingness and Kansas outages, seasonal and Flint Hills burning patterns, top-1% wildfire events, Phase 5A Haversine population-weighted coverage gaps (`53.5%` > `20` km, `34.2%` > `50` km, Boone and Jasper Counties, 2022 vs 2025 western Kansas gains), and spatial/ethical limitations.
+- **Joe Doan (Data Cleaning, Causal Forecasting, Evaluation, and Interactive Timeline).** Owns Sections 1 to 3, Sections 5 to 10, and Section 12 of `notebooks/presentation.ipynb` plus the linked timeline side of `report/air_quality_dashboard.html`: problem framing and EPA raw audit, the `169,394 -> 55,123` cleaning funnel and T640/Excluded/POC rules, causal feature engineering and automated leakage tests (`Check 1` to `Check 3`), 2024-validated model design (nearest-monitor climatology fallback, date-blocked CV, L1 GBDT), 2025 test metrics (`GBDT` `+14.3%` skill at `h = 1`, horizon decay, L1 vs L2 POD/FAR trade-off), split-conformal coverage, and regression self-checks.
+- **Kai Son (Exploratory Data Analysis, Spatial Coverage Gaps, and Interactive Map).** Owns Section 4 and Section 11 of `notebooks/presentation.ipynb` plus the map side of `report/air_quality_dashboard.html`: monitor network distribution, missingness and Kansas outages, seasonal and Flint Hills burning patterns, top-1% wildfire events, Phase 5A Haversine population-weighted coverage gaps (`53.5%` > `20` km, `34.2%` > `50` km, Boone and Jasper Counties, 2022 vs 2025 western Kansas gains), and spatial/ethical limitations.
+
+## Generative AI Disclosure
+
+Generative AI coding and writing assistants were used during this project for code scaffolding, refactoring, debugging browser rendering issues in `report/air_quality_dashboard.html`, LaTeX and poster layout formatting, and text-to-speech voice-over for the demo walkthrough. All raw EPA AirData and U.S. Census files were downloaded directly from public federal sources, all models and automated `pytest` verification suites were executed locally in Python, and all reported metrics, figures, and conclusions were verified directly against generated outputs by the authors.
